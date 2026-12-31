@@ -131,30 +131,79 @@ export default function BakeryOrder({
   const [cakeMessage, setCakeMessage] = useState("");
   const [minDate, setMinDate] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [cakeDraft, setCakeDraft] = useState<{
+    option: (typeof celebrationCakes)[number];
+    size: string;
+    flavour: string;
+    message: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
   const [error, setError] = useState("");
+  const [cakeModalError, setCakeModalError] = useState("");
   const leadTime = cake ? 3 : 1;
 
   useEffect(() => {
-    if (activePhotoIndex === null && !showPreview) return;
+    if (theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+  }, [theme]);
+
+  function selectTheme(next: "light" | "dark") {
+    setTheme(next);
+  }
+
+  useEffect(() => {
+    if (activePhotoIndex === null && !showPreview && !cakeDraft) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setActivePhotoIndex(null);
         setShowPreview(false);
+        setCakeDraft(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activePhotoIndex, showPreview]);
+  }, [activePhotoIndex, showPreview, cakeDraft]);
 
-  function selectCake(nextCake?: (typeof celebrationCakes)[number]) {
-    setCake(nextCake);
+  function openCakeModal(option: (typeof celebrationCakes)[number]) {
+    const isCurrent = cake === option;
+    setCakeModalError("");
+    setCakeDraft({
+      option,
+      size: isCurrent ? size : "",
+      flavour: isCurrent ? flavour : "",
+      message: isCurrent ? cakeMessage : "",
+    });
+  }
+
+  function clearCake() {
+    setCake(undefined);
     setSize("");
     setFlavour("");
-    if (!nextCake) setCakeMessage("");
-    setMinDate(earliestDate(nextCake ? 3 : 1));
+    setCakeMessage("");
+    setMinDate(earliestDate(1));
     setShowPreview(false);
     setError("");
+    setCakeModalError("");
+  }
+
+  function saveCakeFromModal() {
+    if (!cakeDraft) return;
+    if (!cakeDraft.size || !cakeDraft.flavour) {
+      setCakeModalError("Please pick both a size and a flavour for your cake.");
+      return;
+    }
+    setCake(cakeDraft.option);
+    setSize(cakeDraft.size);
+    setFlavour(cakeDraft.flavour);
+    setCakeMessage(cakeDraft.message);
+    setMinDate(earliestDate(3));
+    setShowPreview(false);
+    setError("");
+    setCakeModalError("");
+    setCakeDraft(null);
+    document.getElementById("order")?.scrollIntoView({ behavior: "smooth" });
   }
 
   function changeQuantity(index: number, amount: number) {
@@ -224,6 +273,8 @@ export default function BakeryOrder({
     }
   }
 
+  const itemCount = quantities.reduce((sum, q) => sum + q, 0) + (cake ? 1 : 0);
+
   return (
     <>
       <div className="mx-auto max-w-[920px] px-[22px]">
@@ -249,7 +300,14 @@ export default function BakeryOrder({
             {visibleBakes.map(({ name, description, price, index }) => (
               <div className="item flex items-center justify-between gap-[16px] py-[16px]" key={name}>
                 <div>
-                  <h3>{name}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3>{name}</h3>
+                    {quantities[index] > 0 && (
+                      <span className="rounded-full bg-[var(--butter)] px-2.5 py-0.5 text-xs font-bold text-[var(--jam)]">
+                        {quantities[index]} in slip
+                      </span>
+                    )}
+                  </div>
                   <p>{description}, ₹{price}</p>
                 </div>
                 <div className="qty flex items-center gap-[10px] whitespace-nowrap">
@@ -260,6 +318,26 @@ export default function BakeryOrder({
               </div>
             ))}
           </div>
+        </section>
+        <section className="py-[54px]" id="cakes">
+          <h2>Celebration cakes</h2>
+          <p>For birthdays, anniversaries and the “we just felt like it” days. Order three days ahead.</p>
+          {celebrationCakes.map((option) => (
+            <div className="item flex flex-wrap items-center justify-between gap-[16px] py-[16px]" key={option.name}>
+              <div>
+                <h3>{option.name}</h3>
+                <p>{option.description}</p>
+              </div>
+              <button
+                type="button"
+                className="btn"
+                aria-label={`Choose ${option.name}`}
+                onClick={() => openCakeModal(option)}
+              >
+                {cake === option ? "Edit cake" : "Choose cake"}
+              </button>
+            </div>
+          ))}
         </section>
       </div>
       <section className="band py-[54px]" id="order">
@@ -275,38 +353,38 @@ export default function BakeryOrder({
               {hasOrder ? orderSummary : "Your slip is empty. Choose a weekly bake or a celebration cake."}
             </p>
             {cake && (
-              <div className="border-b-2 border-dotted border-[var(--check)] pb-4">
-                <button className="cursor-pointer underline underline-offset-4" type="button" onClick={() => selectCake()}>
-                  Remove celebration cake
-                </button>
-                <div className="mt-3 rounded border-2 border-dotted border-[var(--check)] bg-[var(--butter)] p-3 text-sm">
-                  <div className="font-bold text-[var(--jam)]">Cake preview</div>
-                  <div className="mt-1 font-bold">{cake.name}</div>
-                  <div className="mt-0.5">
-                    {size || "Pick a size"} · {flavour || "Pick a flavour"}
+              <div className="border-0 border-b-2 border-dotted border-[var(--check)] pb-4">
+                <div className="rounded-lg bg-[var(--butter)] p-3 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-[var(--jam)]">{cake.name}</div>
+                      <div className="mt-0.5 text-xs opacity-90">
+                        {size || "Size not chosen"} · {flavour || "Flavour not chosen"}
+                      </div>
+                      {cakeMessage.trim() && (
+                        <div className="mt-1 text-base leading-tight" style={{ fontFamily: "Gaegu, cursive" }}>
+                          “{cakeMessage.trim()}”
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div
-                    className="mt-2 rounded bg-[var(--bg)] px-3 py-2 text-center text-lg leading-tight"
-                    style={{ fontFamily: "Gaegu, cursive" }}
-                  >
-                    {cakeMessage.trim() ? `“${cakeMessage.trim()}”` : "Your cake message appears here"}
+                  <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                    <button
+                      type="button"
+                      className="cursor-pointer border-0 bg-transparent p-0 font-bold text-[var(--jam)] underline underline-offset-4"
+                      onClick={() => openCakeModal(cake)}
+                    >
+                      Edit cake details
+                    </button>
+                    <button
+                      type="button"
+                      className="cursor-pointer border-0 bg-transparent p-0 text-[var(--ink)] underline underline-offset-4 opacity-80"
+                      onClick={clearCake}
+                    >
+                      Remove
+                    </button>
                   </div>
                 </div>
-                <label htmlFor="cake-size">Cake size</label>
-                <select id="cake-size" required value={size} onChange={(event) => setSize(event.target.value)}>
-                  <option value="">Choose a size</option>
-                  <option>500 g</option>
-                  <option>1 kg</option>
-                  <option>2 kg</option>
-                  <option>Discuss on WhatsApp</option>
-                </select>
-                <label htmlFor="cake-flavour">Cake flavour</label>
-                <select id="cake-flavour" required value={flavour} onChange={(event) => setFlavour(event.target.value)}>
-                  <option value="">Choose a flavour</option>
-                  {cake.flavours.map((option) => <option key={option}>{option}</option>)}
-                </select>
-                <label htmlFor="cake-message">What should we write on the cake?</label>
-                <input id="cake-message" placeholder="Happy Birthday Pihu" value={cakeMessage} onChange={(event) => setCakeMessage(event.target.value)} />
               </div>
             )}
             <label htmlFor="name">Your name</label>
@@ -332,26 +410,6 @@ export default function BakeryOrder({
       </section>
       <div className="mx-auto max-w-[920px] px-[22px]">
         {story}
-        <section className="py-[54px]" id="cakes">
-          <h2>Celebration cakes</h2>
-          <p>For birthdays, anniversaries and the “we just felt like it” days. Order three days ahead.</p>
-          {celebrationCakes.map((option) => (
-            <div className="item flex flex-wrap items-center justify-between gap-[16px] py-[16px]" key={option.name}>
-              <div>
-                <h3>{option.name}</h3>
-                <p>{option.description}</p>
-              </div>
-              <a
-                className="btn"
-                href="#order"
-                aria-label={`Choose ${option.name}`}
-                onClick={() => { if (cake !== option) selectCake(option); }}
-              >
-                {cake === option ? "View in slip" : "Choose cake"}
-              </a>
-            </div>
-          ))}
-        </section>
         <section className="py-[54px]" id="photos">
           <h2>From our kitchen</h2>
           <p className="mb-6 mt-0">Click any snapshot to inspect or add it to your order.</p>
@@ -379,11 +437,9 @@ export default function BakeryOrder({
           role="dialog"
           aria-modal="true"
           aria-labelledby="photo-modal-title"
-          onClick={() => setActivePhotoIndex(null)}
         >
           <div
             className="w-full max-w-md rounded bg-[var(--bg)] p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <h3 id="photo-modal-title">{activePhotoBake.name}</h3>
@@ -421,17 +477,144 @@ export default function BakeryOrder({
           </div>
         </div>
       )}
+      {cakeDraft && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cake-modal-title"
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[var(--bg)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
+          >
+            <div className="cloth !h-8 opacity-90" aria-hidden="true" />
+            <div className="px-6 pb-6 pt-3">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p
+                    className="m-0 text-lg leading-none text-[var(--jam)]"
+                    style={{ fontFamily: "Gaegu, cursive" }}
+                  >
+                    Custom celebration cake
+                  </p>
+                  <h3 id="cake-modal-title" className="mt-1">
+                    {cakeDraft.option.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCakeDraft(null)}
+                  aria-label="Close cake customizer"
+                  className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 text-2xl leading-none text-[var(--ink)] opacity-75 transition hover:opacity-100"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div
+                className="relative my-4 -rotate-[0.6deg] rounded-xl bg-[var(--butter)] p-4 shadow-[3px_6px_0_var(--check)]"
+                style={{
+                  backgroundImage: "radial-gradient(var(--check) 1px, transparent 1px)",
+                  backgroundSize: "14px 14px",
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute -top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 -rotate-2 rounded-sm bg-[var(--leaf)] opacity-90"
+                />
+                <div className="text-xs font-bold text-[var(--jam)]">Live cake card</div>
+                <div className="mt-0.5 text-sm font-bold">
+                  {cakeDraft.size || "Pick a size"} · {cakeDraft.flavour || "Pick a flavour"}
+                </div>
+                <div
+                  className="mt-2 rounded-lg bg-[var(--bg)] px-3 py-2 text-center text-lg leading-tight"
+                  style={{ fontFamily: "Gaegu, cursive" }}
+                >
+                  {cakeDraft.message.trim() ? `“${cakeDraft.message.trim()}”` : "Your cake message appears here"}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <span className="block text-sm font-bold">Cake size</span>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {["500 g", "1 kg", "2 kg", "Discuss on WhatsApp"].map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={cakeDraft.size === option}
+                        onClick={() => { setCakeDraft({ ...cakeDraft, size: option }); setCakeModalError(""); }}
+                        className={`pill text-xs ${cakeDraft.size === option ? "pill-active" : ""}`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-sm font-bold">Cake flavour</span>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {cakeDraft.option.flavours.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={cakeDraft.flavour === option}
+                        onClick={() => { setCakeDraft({ ...cakeDraft, flavour: option }); setCakeModalError(""); }}
+                        className={`pill text-xs ${cakeDraft.flavour === option ? "pill-active" : ""}`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="modal-cake-message" className="mt-0 text-sm">
+                    What should we write on the cake?
+                  </label>
+                  <input
+                    id="modal-cake-message"
+                    placeholder="Happy Birthday Pihu"
+                    value={cakeDraft.message}
+                    onChange={(event) => setCakeDraft({ ...cakeDraft, message: event.target.value })}
+                  />
+                </div>
+              </div>
+
+              {cakeModalError && (
+                <p role="alert" className="mt-3 mb-0 text-sm font-bold text-[var(--jam)]">
+                  {cakeModalError}
+                </p>
+              )}
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" className="btn" onClick={saveCakeFromModal}>
+                  Save to order slip
+                </button>
+                {cake === cakeDraft.option && (
+                  <button
+                    type="button"
+                    className="cursor-pointer border-0 bg-transparent p-0 text-sm underline underline-offset-4 opacity-80"
+                    onClick={() => { clearCake(); setCakeDraft(null); }}
+                  >
+                    Remove cake
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {showPreview && hasOrder && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="whatsapp-preview-title"
-          onClick={() => setShowPreview(false)}
         >
           <div
             className="relative w-full max-w-md overflow-hidden rounded-2xl bg-[var(--bg)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
-            onClick={(event) => event.stopPropagation()}
           >
             <div className="cloth !h-8 opacity-90" aria-hidden="true" />
             <div className="px-6 pb-6 pt-3">
@@ -515,6 +698,53 @@ export default function BakeryOrder({
             </div>
           </div>
         </div>
+      )}
+      <div
+        role="group"
+        aria-label="Color theme"
+        className="fixed bottom-5 left-16 z-40 inline-flex items-center gap-1 rounded-full border border-[var(--check)] bg-[var(--butter)] p-1 shadow-[2px_3px_0_var(--check)]"
+      >
+        <button
+          type="button"
+          onClick={() => selectTheme("light")}
+          aria-pressed={theme === "light"}
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-bold transition ${
+            theme === "light"
+              ? "bg-[var(--jam)] text-[var(--bg)]"
+              : "bg-transparent text-[var(--ink)] opacity-80 hover:opacity-100"
+          }`}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          Cream
+        </button>
+        <button
+          type="button"
+          onClick={() => selectTheme("dark")}
+          aria-pressed={theme === "dark"}
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-bold transition ${
+            theme === "dark"
+              ? "bg-[var(--jam)] text-[var(--bg)]"
+              : "bg-transparent text-[var(--ink)] opacity-80 hover:opacity-100"
+          }`}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" />
+          </svg>
+          Cocoa
+        </button>
+      </div>
+      {hasOrder && !showPreview && activePhotoIndex === null && (
+        <a
+          href="#order"
+          className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full bg-[var(--jam)] px-4 py-2.5 text-sm font-bold text-[var(--bg)] no-underline shadow-[0_10px_25px_rgba(0,0,0,0.28)] transition hover:-translate-y-0.5"
+        >
+          <span>🧺 {itemCount} {itemCount === 1 ? "item" : "items"}</span>
+          {total > 0 && <span>· ₹{total}</span>}
+          <span aria-hidden="true">→</span>
+        </a>
       )}
     </>
   );

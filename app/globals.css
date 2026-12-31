@@ -50,6 +50,8 @@ html {
 body {
   margin: 0;
   background: var(--bg);
+  background-image: radial-gradient(var(--check) 0.8px, transparent 0.8px);
+  background-size: 22px 22px;
   color: var(--ink);
   font: 17px/1.65 Karla, sans-serif;
 }
@@ -107,6 +109,12 @@ header {
   transform: rotate(2.5deg);
   position: relative;
   box-shadow: 3px 6px 0 var(--check);
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.note:hover {
+  transform: rotate(0.5deg) translateY(-2px);
+  box-shadow: 5px 9px 0 var(--check);
 }
 
 .note::before {
@@ -131,6 +139,16 @@ header {
   font: 700 1rem Karla, sans-serif;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.98);
 }
 
 :focus-visible {
@@ -155,6 +173,16 @@ header {
   color: var(--ink);
   font-size: 1.2rem;
   cursor: pointer;
+  transition: transform 120ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.qty button:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.qty button:active {
+  transform: scale(0.92);
 }
 
 .qty output {
@@ -242,6 +270,43 @@ input, textarea, select {
   background: var(--jam);
   border-color: var(--jam);
   color: var(--bg);
+}
+
+.review-card {
+  background: var(--butter);
+  padding: 22px 20px;
+  border-radius: 14px;
+  box-shadow: 3px 5px 0 var(--check);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.review-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 5px 8px 0 var(--check);
+}
+
+details summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+details summary::after {
+  content: "+";
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--jam);
+}
+
+details[open] summary::after {
+  content: "−";
 }
 
 .shot svg {

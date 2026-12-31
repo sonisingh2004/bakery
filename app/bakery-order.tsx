@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import BakeryCalendar from "./bakery-calendar";
 
 function subscribePrefersDark(callback: () => void) {
   const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -159,7 +160,6 @@ export default function BakeryOrder({
   const [size, setSize] = useState("");
   const [flavour, setFlavour] = useState("");
   const [cakeMessage, setCakeMessage] = useState("");
-  const [minDate, setMinDate] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [cakeDraft, setCakeDraft] = useState<{
     option: (typeof celebrationCakes)[number];
@@ -214,7 +214,6 @@ export default function BakeryOrder({
     setSize("");
     setFlavour("");
     setCakeMessage("");
-    setMinDate(earliestDate(1));
     setShowPreview(false);
     setError("");
     setCakeModalError("");
@@ -230,7 +229,6 @@ export default function BakeryOrder({
     setSize(cakeDraft.size);
     setFlavour(cakeDraft.flavour);
     setCakeMessage(cakeDraft.message);
-    setMinDate(earliestDate(3));
     setShowPreview(false);
     setError("");
     setCakeModalError("");
@@ -285,7 +283,6 @@ export default function BakeryOrder({
       return;
     }
     const earliest = earliestDate(leadTime);
-    setMinDate(earliest);
     if (!name.trim() || !date || date < earliest || (cake && (!size || !flavour))) {
       setError(`Enter your name, choose a date at least ${leadTime === 1 ? "one day" : "three days"} ahead${cake ? ", and select a cake size and flavour" : ""}.`);
       return;
@@ -426,7 +423,7 @@ export default function BakeryOrder({
         <div className="relative z-10 mx-auto max-w-[920px] px-[22px]">
           <div className="mb-7">
             <p
-              className="m-0 text-xl leading-none text-[var(--butter)]"
+              className="m-0 text-xl leading-none text-[#f7dc8c]"
               style={{ fontFamily: "Gaegu, cursive" }}
             >
               Order three days ahead
@@ -574,15 +571,16 @@ export default function BakeryOrder({
             <label htmlFor="name">Your name</label>
             <input id="name" required autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
             <label htmlFor="date">Day you need it</label>
-            <input
+            <BakeryCalendar
               id="date"
-              type="date"
-              required
-              min={minDate || undefined}
               value={date}
-              onFocus={() => setMinDate(earliestDate(leadTime))}
-              onChange={(event) => setDate(event.target.value)}
-              aria-describedby={cake ? "cake-lead-time" : undefined}
+              leadTime={leadTime}
+              onChange={(nextIso) => {
+                setDate(nextIso);
+                setShowPreview(false);
+                setError("");
+              }}
+              describedBy={cake ? "cake-lead-time" : undefined}
             />
             {cake && <small id="cake-lead-time">Choose a date at least three days ahead.</small>}
             <label htmlFor="msg">Anything we should know?</label>
@@ -592,28 +590,92 @@ export default function BakeryOrder({
           </form>
         </div>
       </section>
-      <div className="mx-auto max-w-[920px] px-[22px]">
-        {story}
-        <section className="py-[54px]" id="photos" data-reveal="">
-          <h2>From our kitchen</h2>
-          <p className="mb-6 mt-0">Click any snapshot to inspect or add it to your order.</p>
-          <div className="shots">
-            {photos.map((photo, photoIdx) => (
-              <button
-                key={photo.id}
-                type="button"
-                className="shot text-left"
-                onClick={() => setActivePhotoIndex(photoIdx)}
-                aria-label={`Inspect ${photo.caption}`}
-              >
-                <figure className="m-0">
-                  {photo.svg}
-                  <figcaption>{photo.caption}</figcaption>
-                </figure>
-              </button>
-            ))}
-          </div>
-        </section>
+      <div className="cafe-lights-band pt-10">
+        {/* Draped fairy string lights & soft leaf shadow */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 170"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute top-0 left-0 h-[120px] w-full sm:h-[150px]"
+          fill="none"
+        >
+          <defs>
+            <radialGradient id="bulb-halo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fff4cc" stopOpacity="0.95" />
+              <stop offset="45%" stopColor="#ffd36e" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#ffd36e" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          {/* Swooping cords */}
+          <path
+            d="M-10 18C180 78 360 88 530 34c22-7 34-26 16-30-18-4-22 18 4 30 160 72 390 74 660-14"
+            stroke="var(--ink)"
+            strokeOpacity="0.35"
+            strokeWidth="2"
+          />
+          <path
+            d="M-10 46C240 12 460 104 710 68s310-58 500-20"
+            stroke="var(--ink)"
+            strokeOpacity="0.25"
+            strokeWidth="1.6"
+          />
+          {/* Glowing bulbs */}
+          {[
+            { cx: 120, cy: 52, delay: "0s" },
+            { cx: 265, cy: 70, delay: "0.9s" },
+            { cx: 410, cy: 62, delay: "1.7s" },
+            { cx: 640, cy: 62, delay: "0.4s" },
+            { cx: 795, cy: 72, delay: "1.3s" },
+            { cx: 955, cy: 56, delay: "2.1s" },
+            { cx: 1100, cy: 36, delay: "0.7s" },
+          ].map((bulb, i) => (
+            <g key={i} className="bulb-glow" style={{ animationDelay: bulb.delay }}>
+              <circle cx={bulb.cx} cy={bulb.cy + 10} r="24" fill="url(#bulb-halo)" />
+              <rect x={bulb.cx - 2.5} y={bulb.cy - 2} width="5" height="5" rx="1" fill="var(--ink)" fillOpacity="0.55" />
+              <circle cx={bulb.cx} cy={bulb.cy + 8} r="5.5" fill="#ffe9a6" />
+              <circle cx={bulb.cx} cy={bulb.cy + 8} r="2.6" fill="#fffdf5" />
+            </g>
+          ))}
+        </svg>
+
+        {/* Soft leaf-branch shadow (top-right) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 220 180"
+          className="pointer-events-none absolute -top-2 right-0 w-[160px] opacity-[0.1] sm:w-[220px]"
+          fill="currentColor"
+        >
+          <path d="M220 0c-36 32-72 68-115 95" stroke="currentColor" strokeWidth="4" fill="none" />
+          <ellipse cx="178" cy="24" rx="18" ry="8" transform="rotate(-25 178 24)" />
+          <ellipse cx="152" cy="48" rx="20" ry="9" transform="rotate(15 152 48)" />
+          <ellipse cx="195" cy="54" rx="16" ry="7" transform="rotate(35 195 54)" />
+          <ellipse cx="122" cy="70" rx="18" ry="8" transform="rotate(-20 122 70)" />
+          <ellipse cx="156" cy="88" rx="16" ry="7" transform="rotate(25 156 88)" />
+        </svg>
+
+        <div className="relative z-10 mx-auto max-w-[920px] px-[22px]">
+          {story}
+          <section className="py-[54px]" id="photos" data-reveal="">
+            <h2>From our kitchen</h2>
+            <p className="mb-6 mt-0">Click any snapshot to inspect or add it to your order.</p>
+            <div className="shots">
+              {photos.map((photo, photoIdx) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  className="shot text-left"
+                  onClick={() => setActivePhotoIndex(photoIdx)}
+                  aria-label={`Inspect ${photo.caption}`}
+                >
+                  <figure className="m-0">
+                    {photo.svg}
+                    <figcaption>{photo.caption}</figcaption>
+                  </figure>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
       {activePhoto && activePhotoBake && (
         <div

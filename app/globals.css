@@ -105,9 +105,11 @@ h3 {
   mask: radial-gradient(14px at 50% 0, #000 98%, #0000) 50% 100%/28px 14px repeat-x, linear-gradient(#000 0 0) top/100% calc(100% - 14px) no-repeat;
 }
 
-a {
-  color: inherit;
-  text-underline-offset: 4px;
+@layer base {
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
 }
 
 nav b {
@@ -214,8 +216,14 @@ header {
 
 .band {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   background: var(--leaf);
+}
+
+.cafe-lights-band {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--caramel) 12%, var(--bg));
 }
 
 .recipe-board {
@@ -284,6 +292,11 @@ input, textarea, select {
   padding: 6px 0;
 }
 
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-bottom-color: var(--jam);
+}
+
 @media (max-width:680px) {
   header, .two {
     grid-template-columns: 1fr;
@@ -301,6 +314,7 @@ input, textarea, select {
 }
 
 .shot {
+  position: relative;
   margin: 0;
   border: 0;
   color: inherit;
@@ -311,6 +325,18 @@ input, textarea, select {
   transform: rotate(-1.5deg);
   cursor: pointer;
   transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.shot::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 68px;
+  height: 20px;
+  background: var(--leaf);
+  opacity: 0.9;
+  transform: translateX(-50%) rotate(2deg);
 }
 
 .shot:nth-child(2) {
@@ -405,8 +431,22 @@ details[open] summary::after {
   transform: translateY(0);
 }
 
+@keyframes twinkle-bulb {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.bulb-glow {
+  animation: twinkle-bulb 4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .doodle-float {
+  .doodle-float,
+  .bulb-glow {
     animation: none;
   }
 

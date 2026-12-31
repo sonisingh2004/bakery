@@ -94,7 +94,13 @@ export default function Home() {
         story={
             <section className="py-[54px] two grid grid-cols-[1fr_1fr] gap-[44px]" id="story" data-reveal="">
               <div>
-                <h2>Our story</h2>
+                <p
+                  className="m-0 text-lg leading-none text-[var(--jam)]"
+                  style={{ fontFamily: "Gaegu, cursive" }}
+                >
+                  Est. one dented cake tin
+                </p>
+                <h2 className="mt-1">Our story</h2>
                 <p>It started with one dented cake tin and a birthday nobody wanted to buy a cake for. Then a neighbour asked for one, and then her cousin did.</p>
                 <p>We still bake in the same home kitchen, in small batches, and taste the batter more often than we should.</p>
               </div>
@@ -213,12 +219,95 @@ export default function Home() {
           </div>
         </section>
       </div>
-      <footer className="mx-auto max-w-[920px] border-t-2 border-dotted border-[var(--check)] px-[22px] py-[44px] text-center" data-reveal="">
-        <h3>Come hungry.</h3>
-        <p className="mt-2 mb-4">Pickup from our doorstep, Tuesday to Sunday, 10 am to 7 pm.</p>
-        <p className="m-0 text-sm opacity-75" style={{ fontFamily: "Gaegu, cursive" }}>
-          Little Tin Bakehouse · Made with real butter, good cocoa &amp; patience
-        </p>
+      <footer
+        className="relative overflow-hidden bg-[var(--mocha)] pt-16 pb-12 text-[#fdf6e9]"
+        data-reveal=""
+      >
+        {/* Layered caramel & cocoa waves at top (Reference #2) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 90"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute top-0 left-0 h-14 w-full"
+          fill="none"
+        >
+          <path
+            d="M0 0h1200v28c-160 34-310 18-470-6S410-4 240 28C145 46 65 44 0 24V0Z"
+            fill="var(--bg)"
+          />
+          <path
+            d="M0 32c150 28 290 12 450-10s330-22 500 8c95 16 175 18 250 4"
+            stroke="var(--caramel)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+        </svg>
+
+        <div className="relative z-10 mx-auto flex max-w-[920px] flex-col items-center justify-between gap-8 px-[22px] sm:flex-row sm:items-end">
+          {/* Kawaii toast & cupcake + bunting flags (Reference #4) */}
+          <div className="flex items-end gap-4">
+            <svg width="118" height="92" viewBox="0 0 118 92" fill="none" aria-hidden="true">
+              {/* Bunting flags */}
+              <path d="M8 14Q54 2 104 16" stroke="#fdf6e9" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
+              <path d="M16 12l7 13 8-14Z" fill="var(--butter)" />
+              <path d="M36 9l7 13 8-13Z" fill="var(--jam)" />
+              <path d="M56 8l7 13 8-12Z" fill="var(--leaf)" />
+              <path d="M76 11l7 13 8-11Z" fill="var(--caramel)" />
+
+              {/* Cupcake */}
+              <path d="M18 60c0-8 6-14 14-14s14 6 14 14" fill="#fdf6e9" stroke="#43261b" strokeWidth="2" />
+              <path d="M15 60h34l-3 18H18l-3-18Z" fill="var(--caramel)" stroke="#43261b" strokeWidth="2" strokeLinejoin="round" />
+              <circle cx="32" cy="45" r="3.5" fill="var(--jam)" />
+
+              {/* Cute smiling toast */}
+              <path
+                d="M52 44c-4 0-6-4-4-8 2-4 7-6 18-6s16 2 18 6c2 4 0 8-4 8v30a4 4 0 0 1-4 4H56a4 4 0 0 1-4-4V44Z"
+                fill="#fdf6e9"
+                stroke="#43261b"
+                strokeWidth="2.2"
+              />
+              <rect x="57" y="29" width="8" height="6" rx="1.5" fill="var(--butter)" stroke="#43261b" strokeWidth="1.5" />
+              <circle cx="62" cy="54" r="1.8" fill="#43261b" />
+              <circle cx="72" cy="54" r="1.8" fill="#43261b" />
+              <path d="M64 58c1.5 2 4.5 2 6 0" stroke="#43261b" strokeWidth="1.8" strokeLinecap="round" />
+              <circle cx="58" cy="57" r="2.2" fill="var(--jam)" opacity="0.45" />
+              <circle cx="76" cy="57" r="2.2" fill="var(--jam)" opacity="0.45" />
+            </svg>
+            <div>
+              <p
+                className="m-0 text-lg leading-none text-[#f7dc8c]"
+                style={{ fontFamily: "Gaegu, cursive" }}
+              >
+                Fresh from our oven
+              </p>
+              <h3 className="mt-1 text-2xl text-[#fdf6e9]">Come hungry.</h3>
+              <p className="mt-1.5 mb-0 text-sm text-[#fdf6e9]/85">
+                Pickup from our doorstep · Tue to Sun, 10 am to 7 pm
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center gap-3 sm:items-end">
+            <div className="flex flex-wrap justify-center gap-3 text-sm font-bold">
+              <a className="rounded-full bg-[#fdf6e9]/15 px-3.5 py-1 text-[#fdf6e9] no-underline transition hover:bg-[#fdf6e9]/25" href="#menu">
+                Bakes
+              </a>
+              <a className="rounded-full bg-[#fdf6e9]/15 px-3.5 py-1 text-[#fdf6e9] no-underline transition hover:bg-[#fdf6e9]/25" href="#cakes">
+                Cakes
+              </a>
+              <a className="rounded-full bg-[#fdf6e9]/15 px-3.5 py-1 text-[#fdf6e9] no-underline transition hover:bg-[#fdf6e9]/25" href="#order">
+                Order
+              </a>
+              <a className="rounded-full bg-[#fdf6e9]/15 px-3.5 py-1 text-[#fdf6e9] no-underline transition hover:bg-[#fdf6e9]/25" href="#">
+                Top ↑
+              </a>
+            </div>
+            <p className="m-0 text-sm text-[#fdf6e9]/80" style={{ fontFamily: "Gaegu, cursive" }}>
+              Little Tin Bakehouse · Made with real butter, good cocoa &amp; patience
+            </p>
+          </div>
+        </div>
       </footer>
     </div>
   );

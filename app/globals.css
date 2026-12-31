@@ -206,15 +206,42 @@ input, textarea, select {
 
 .shot {
   margin: 0;
+  border: 0;
+  color: inherit;
   background: var(--butter);
   padding: 12px 12px 8px;
   text-align: center;
   font: 700 1.25rem Gaegu, cursive;
   transform: rotate(-1.5deg);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .shot:nth-child(2) {
   transform: rotate(2deg);
+}
+
+.shot:hover,
+.shot:focus-visible {
+  transform: rotate(0deg) translateY(-4px) scale(1.02);
+  box-shadow: 4px 8px 0 var(--check);
+}
+
+.pill {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  padding: 5px 14px;
+  font: 700 0.9rem Karla, sans-serif;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pill-active {
+  background: var(--jam);
+  border-color: var(--jam);
+  color: var(--bg);
 }
 
 .shot svg {

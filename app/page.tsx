@@ -42,41 +42,6 @@ export default function Home() {
         </header>
       </BakeryOrder>
       <div className="mx-auto max-w-[920px] px-[22px]">
-        <section className="py-[54px]" id="photos">
-          <h2>From our kitchen</h2>
-          <div className="shots">
-            <figure className="shot">
-              <svg viewBox="0 0 200 150" role="img" aria-label="Drawing of a cake">
-                <rect x="45" y="65" width="110" height="55" rx="6" fill="#6b3a26" />
-                <rect x="45" y="58" width="110" height="18" rx="9" fill="#fff3dc" />
-                <circle cx="100" cy="48" r="11" fill="#9e2f48" />
-              </svg>
-              <figcaption>Chocolate cake (demo picture)</figcaption>
-            </figure>
-            <figure className="shot">
-              <svg viewBox="0 0 200 150" role="img" aria-label="Drawing of cookies">
-                <g fill="#c98a45">
-                  <circle cx="75" cy="70" r="38" />
-                  <circle cx="128" cy="92" r="38" />
-                </g>
-                <g fill="#43261b">
-                  <circle cx="62" cy="60" r="6" />
-                  <circle cx="88" cy="76" r="6" />
-                  <circle cx="120" cy="82" r="6" />
-                  <circle cx="142" cy="102" r="6" />
-                </g>
-              </svg>
-              <figcaption>Brown butter cookies (demo picture)</figcaption>
-            </figure>
-            <figure className="shot">
-              <svg viewBox="0 0 200 150" role="img" aria-label="Drawing of a bread loaf">
-                <path d="M40 115V75Q45 40 100 40T160 75v40z" fill="#c98a45" />
-                <path d="M70 55l12 22M98 50l12 22M126 55l12 22" stroke="#fff3dc" strokeWidth="6" strokeLinecap="round" />
-              </svg>
-              <figcaption>Fresh loaf (demo picture)</figcaption>
-            </figure>
-          </div>
-        </section>
         <section className="py-[54px]" id="reviews">
           <h2>Kind words</h2>
           <p>These are sample reviews to show the layout. Real customer words will go here.</p>

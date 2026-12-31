@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Little Tin Bakehouse</title>
+<meta name="claude:search" content="A cozy home bakery website with a gingham header, a price list of cakes, cookies and breads, the bakery’s story, celebration cakes, demo pictures, sample reviews, common questions, and an order slip that totals your picks and writes a WhatsApp message.">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Karla:wght@400;700&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fffaf0;--ink:#43261b;--jam:#9e2f48;--butter:#f7dc8c;--leaf:#c9d3a8;--check:rgba(158,47,72,.22);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#251813;--ink:#f8ead5;--jam:#f29aaa;--butter:#59431d;--leaf:#38432a;--check:rgba(242,154,170,.18)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#251813;--ink:#f8ead5;--jam:#f29aaa;--butter:#59431d;--leaf:#38432a;--check:rgba(242,154,170,.18)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Karla,sans-serif}
+h1,h2,h3{font-family:'Young Serif',Georgia,serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:clamp(2.6rem,8vw,5rem)}h2{font-size:2rem;margin-bottom:18px}h3{font-size:1.2rem}
+.wrap{max-width:920px;margin:auto;padding:0 22px}
+.cloth{height:64px;background:repeating-linear-gradient(90deg,var(--check) 0 24px,transparent 24px 48px),repeating-linear-gradient(0deg,var(--check) 0 24px,transparent 24px 48px);-webkit-mask:radial-gradient(14px at 50% 0,#000 98%,#0000) 50% 100%/28px 14px repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - 14px) no-repeat}
+nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:20px}
+a{color:inherit;text-underline-offset:4px}
+nav b{font-family:'Young Serif',serif}nav a{margin-left:18px}
+header{padding:70px 0 80px;display:grid;grid-template-columns:1.5fr 1fr;gap:40px;align-items:center}
+.note{font-family:Gaegu,cursive;font-size:1.45rem;line-height:1.35;background:var(--butter);padding:28px 24px;transform:rotate(2.5deg);position:relative;box-shadow:3px 6px 0 var(--check)}
+.note:before{content:"";position:absolute;top:-12px;left:35%;width:90px;height:26px;background:var(--leaf);opacity:.85;transform:rotate(-4deg)}
+.btn{display:inline-block;background:var(--jam);color:var(--bg);border:0;border-radius:40px 34px 42px 30px;padding:13px 28px;font:700 1rem Karla,sans-serif;text-decoration:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--jam);outline-offset:3px}
+section{padding:54px 0}
+.item{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:2px dotted var(--check)}
+.item p{margin:2px 0 0}
+.qty{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.qty button{width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:none;color:var(--ink);font-size:1.2rem;cursor:pointer}
+.qty output{min-width:1.2em;text-align:center}
+.band{background:var(--leaf)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.slip{background:var(--bg);padding:26px;border-top:8px dashed var(--jam)}
+label{display:block;font-weight:700;margin-top:12px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:none;border:0;border-bottom:2px solid var(--ink);padding:6px 0}
+#lines{white-space:pre-line}
+footer{padding:44px 0;text-align:center}
+@media(max-width:680px){header,.two{grid-template-columns:1fr}header{padding:44px 0}}
+</style>
+</head>
+<body>
+<div class="cloth"></div>
+<div class="wrap">
+<nav><b>Little Tin Bakehouse</b><span><a href="#menu">This week’s bakes</a><a href="#story">Our story</a><a href="#cakes">Celebration cakes</a><a href="#photos">Photos</a><a href="#reviews">Reviews</a><a href="#faq">Questions</a><a href="#order">Order</a></span></nav>
+<header>
+<div>
+<h1>Baked at home, the slow way.</h1>
+<p>Small batches of cakes, cookies and bread from one busy kitchen. Tell us a day ahead and yours comes out of the oven that morning.</p>
+<a class="btn" href="#menu">Choose your bakes</a>
+</div>
+<div class="note">Today the house smells of cinnamon.<br>Fair warning: the first tray of cookies never survives the family.</div>
+</header>
+<section id="menu">
+<h2>This week’s bakes</h2>
+<div id="list"></div>
+</section>
+</div>
+<section class="band" id="order">
+<div class="wrap two">
+<div>
+<h2>How ordering works</h2>
+<p>Pick your bakes, fill in the slip and send it to us on WhatsApp. We’ll reply to confirm the day, the total and how you’ll get it.</p>
+<p>Please order at least a day ahead, or three days for celebration cakes. Ask us about eggless versions and tell us about any allergies. Our kitchen handles wheat, dairy and nuts.</p>
+</div>
+<div class="slip">
+<h3>Your order slip</h3>
+<p id="lines" aria-live="polite"></p>
+<label for="name">Your name</label><input id="name" autocomplete="name">
+<label for="date">Day you need it</label><input id="date" type="date">
+<label for="msg">Anything we should know?</label><textarea id="msg" rows="2" placeholder="Message on the cake, less sugar…"></textarea>
+<p><a class="btn" id="send" target="_blank" rel="noopener" href="#order">Send on WhatsApp</a></p>
+<p id="warn" role="status"></p>
+</div>
+</div>
+</section>
+<div class="wrap">
+<section id="story" class="two">
+<div><h2>Our story</h2>
+<p>It started with one dented cake tin and a birthday nobody wanted to buy a cake for. Then a neighbour asked for one, and then her cousin did.</p>
+<p>We still bake in the same home kitchen, in small batches, and taste the batter more often than we should.</p></div>
+<div class="note">What goes in: real butter, good cocoa, fruit that is actually ripe, and patience.</div>
+</section>
+<section id="cakes">
+<h2>Celebration cakes</h2>
+<p>For birthdays, anniversaries and the “we just felt like it” days. Order three days ahead.</p>
+<div class="item"><div><h3>Fresh fruit cream cake</h3><p>Light sponge with seasonal fruit, from ₹800 a kilo</p></div></div>
+<div class="item"><div><h3>Chocolate truffle cake</h3><p>Layers of ganache, from ₹1,100 a kilo</p></div></div>
+<div class="item"><div><h3>Your own idea</h3><p>Send us a photo or a theme and we’ll quote a price</p></div></div>
+<p><a class="btn" href="#order">Ask for a cake</a></p>
+<p>Write your cake, size and date in the note on the order slip, after adding any bake, or message us directly.</p>
+</section>
+<section id="photos">
+<style>.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:24px}.shot{margin:0;background:var(--butter);padding:12px 12px 8px;text-align:center;font:700 1.25rem Gaegu,cursive;transform:rotate(-1.5deg)}.shot:nth-child(2){transform:rotate(2deg)}.shot svg{display:block;width:100%;background:var(--leaf);margin-bottom:8px}</style>
+<h2>From our kitchen</h2>
+<div class="shots">
+<figure class="shot"><svg viewBox="0 0 200 150" role="img" aria-label="Drawing of a cake"><rect x="45" y="65" width="110" height="55" rx="6" fill="#6b3a26"/><rect x="45" y="58" width="110" height="18" rx="9" fill="#fff3dc"/><circle cx="100" cy="48" r="11" fill="#9e2f48"/></svg><figcaption>Chocolate cake (demo picture)</figcaption></figure>
+<figure class="shot"><svg viewBox="0 0 200 150" role="img" aria-label="Drawing of cookies"><g fill="#c98a45"><circle cx="75" cy="70" r="38"/><circle cx="128" cy="92" r="38"/></g><g fill="#43261b"><circle cx="62" cy="60" r="6"/><circle cx="88" cy="76" r="6"/><circle cx="120" cy="82" r="6"/><circle cx="142" cy="102" r="6"/></g></svg><figcaption>Brown butter cookies (demo picture)</figcaption></figure>
+<figure class="shot"><svg viewBox="0 0 200 150" role="img" aria-label="Drawing of a bread loaf"><path d="M40 115V75Q45 40 100 40T160 75v40z" fill="#c98a45"/><path d="M70 55l12 22M98 50l12 22M126 55l12 22" stroke="#fff3dc" stroke-width="6" stroke-linecap="round"/></svg><figcaption>Fresh loaf (demo picture)</figcaption></figure>
+</div>
+</section>
+<section id="reviews">
+<h2>Kind words</h2>
+<p>These are sample reviews to show the layout. Real customer words will go here.</p>
+<div class="item"><div><p>“The cake was soft, not too sweet, and gone in ten minutes.”</p><b>Sample review 1</b></div></div>
+<div class="item"><div><p>“Cookies tasted like someone’s mum made them.”</p><b>Sample review 2</b></div></div>
+<div class="item"><div><p>“Ordered a birthday cake and it looked just how we asked.”</p><b>Sample review 3</b></div></div>
+</section>
+<section id="faq">
+<h2>Common questions</h2>
+<div class="item"><details><summary><b>Do you make eggless cakes?</b></summary><p>Yes, ask for eggless when you order.</p></details></div>
+<div class="item"><details><summary><b>Do you deliver?</b></summary><p>Pickup is free. Ask us on WhatsApp about delivery to your area.</p></details></div>
+<div class="item"><details><summary><b>How should I store my bakes?</b></summary><p>Keep cream cakes in the fridge. Cookies stay crisp in an airtight tin.</p></details></div>
+</section>
+</div>
+<footer class="wrap">
+<h3>Come hungry.</h3>
+<p>Pickup from our doorstep, Tuesday to Sunday, 10 am to 7 pm.</p>
+</footer>
+<script>
+const PHONE='910000000000'; // your WhatsApp number, with country code
+const items=[
+['Banana walnut loaf','Very ripe bananas, toasted walnuts. 500 g',350],
+['Chocolate fudge cake','Dark, dense and unapologetic. Half kilo',650],
+['Brown butter cookies','Crisp edges, soft middles. Box of 6',280],
+['Cinnamon rolls','Sticky, with cream cheese icing. Box of 4',360],
+['Garlic herb focaccia','Olive oil, rosemary, flaky salt. One tray',240]];
+const q=items.map(()=>0),$=id=>document.getElementById(id);
+$('list').innerHTML=items.map(([n,d,p],i)=>`<div class="item"><div><h3>${n}</h3><p>${d}, ₹${p}</p></div><div class="qty"><button data-i="${i}" data-d="-1" aria-label="Remove one ${n}">−</button><output id="q${i}">0</output><button data-i="${i}" data-d="1" aria-label="Add one ${n}">+</button></div></div>`).join('');
+function draw(){
+let total=0;const l=[];
+items.forEach(([n,,p],i)=>{$('q'+i).textContent=q[i];if(q[i]){l.push(`${q[i]} × ${n}`);total+=q[i]*p}});
+$('lines').textContent=l.length?l.join('\n')+`\nTotal: ₹${total}`:'Your slip is empty. Add something from this week’s bakes.';
+const text=`Hi! I’d like to order:\n${l.join('\n')}\nTotal: ₹${total}\nName: ${$('name').value}\nDay: ${$('date').value}\nNote: ${$('msg').value}`;
+$('send').href=l.length?`https://wa.me/${PHONE}?text=${encodeURIComponent(text)}`:'#menu';
+$('send').target=l.length?'_blank':'_self';
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;q[i]=Math.max(0,q[i]+ +b.dataset.d);draw()};
+['name','date','msg'].forEach(id=>$(id).oninput=draw);
+draw();
+</script>
+</body>
+</html>

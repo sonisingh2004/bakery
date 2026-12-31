@@ -10,31 +10,53 @@
   --jam: #9e2f48;
   --butter: #f7dc8c;
   --leaf: #c9d3a8;
+  --mocha: #7a5843;
+  --caramel: #d9b08c;
+  --band-order: #f2dfc0;
   --check: rgba(158, 47, 72, .22);
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@media (prefers-color-scheme:dark) {
-  :root:not([data-theme=light]) {
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #251813;
     --ink: #f8ead5;
     --jam: #f29aaa;
     --butter: #59431d;
     --leaf: #38432a;
+    --mocha: #4a3328;
+    --caramel: #8c6649;
+    --band-order: #463123;
     --check: rgba(242, 154, 170, .18);
   }
 }
 
-:root[data-theme=dark] {
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fffaf0;
+  --ink: #43261b;
+  --jam: #9e2f48;
+  --butter: #f7dc8c;
+  --leaf: #c9d3a8;
+  --mocha: #7a5843;
+  --caramel: #d9b08c;
+  --band-order: #f2dfc0;
+  --check: rgba(158, 47, 72, .22);
+}
+
+html[data-theme="dark"] {
   color-scheme: dark;
   --bg: #251813;
   --ink: #f8ead5;
   --jam: #f29aaa;
   --butter: #59431d;
   --leaf: #38432a;
+  --mocha: #4a3328;
+  --caramel: #8c6649;
+  --band-order: #463123;
   --check: rgba(242, 154, 170, .18);
 }
 
@@ -191,13 +213,59 @@ header {
 }
 
 .band {
+  position: relative;
+  overflow: hidden;
   background: var(--leaf);
 }
 
-.slip {
+.recipe-board {
+  position: relative;
+  overflow: hidden;
   background: var(--bg);
-  padding: 26px;
+  background-image:
+    linear-gradient(to right, var(--check) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--check) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border-top: 2px dotted var(--check);
+}
+
+.gingham-corner {
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--mocha) 42%, transparent) 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--mocha) 42%, transparent) 0 14px, transparent 14px 28px),
+    color-mix(in srgb, var(--caramel) 45%, var(--bg));
+}
+
+.band-cakes-boho {
+  position: relative;
+  overflow: hidden;
+  background: var(--mocha);
+  color: #fdf6e9;
+}
+
+.cake-card {
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid color-mix(in srgb, var(--caramel) 45%, transparent);
+  border-radius: 24px 24px 20px 20px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.cake-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 36px rgba(0, 0, 0, 0.24);
+}
+
+.slip {
+  position: relative;
+  background: var(--bg);
+  background-image: radial-gradient(var(--check) 0.75px, transparent 0.75px);
+  background-size: 16px 16px;
+  padding: 30px 26px 26px;
   border-top: 8px dashed var(--jam);
+  border-radius: 18px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
 }
 
 label {
@@ -307,6 +375,46 @@ details summary::after {
 
 details[open] summary::after {
   content: "−";
+}
+
+@keyframes float-doodle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.doodle-float {
+  display: block;
+  animation: float-doodle 7s ease-in-out infinite;
+}
+
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+[data-reveal] {
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+
+[data-reveal="in"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doodle-float {
+    animation: none;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 .shot svg {

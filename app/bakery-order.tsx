@@ -1,22 +1,52 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+
+function subscribePrefersDark(callback: () => void) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
 
 const celebrationCakes = [
   {
     name: "Fresh fruit cream cake",
     description: "Light sponge with seasonal fruit, from ₹800 a kilo",
     flavours: ["Vanilla", "Chocolate"],
+    icon: (
+      <svg viewBox="0 0 80 64" className="h-14 w-16" fill="none" aria-hidden="true">
+        <rect x="14" y="30" width="52" height="24" rx="6" fill="var(--butter)" stroke="var(--ink)" strokeWidth="2.2" />
+        <path d="M14 36c6 5 12 5 18 0s12 5 18 0 12 5 16 0" stroke="var(--jam)" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="40" cy="21" r="6" fill="var(--jam)" />
+        <path d="M40 15c2-4 6-5 8-4" stroke="var(--leaf)" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    ),
   },
   {
     name: "Chocolate truffle cake",
     description: "Layers of ganache, from ₹1,100 a kilo",
     flavours: ["Dark chocolate", "Milk chocolate"],
+    icon: (
+      <svg viewBox="0 0 80 64" className="h-14 w-16" fill="none" aria-hidden="true">
+        <rect x="18" y="20" width="44" height="14" rx="5" fill="#6b3a26" stroke="var(--ink)" strokeWidth="2.2" />
+        <rect x="12" y="34" width="56" height="20" rx="6" fill="#4f291a" stroke="var(--ink)" strokeWidth="2.2" />
+        <path d="M22 20c4 5 8 5 12 0s8 5 12 0 8 5 12 0" stroke="var(--butter)" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="40" cy="13" r="4" fill="var(--jam)" />
+      </svg>
+    ),
   },
   {
     name: "Your own idea",
     description: "Send us a photo or a theme and we’ll quote a price",
     flavours: ["Vanilla", "Chocolate", "Discuss on WhatsApp"],
+    icon: (
+      <svg viewBox="0 0 80 64" className="h-14 w-16" fill="none" aria-hidden="true">
+        <rect x="16" y="28" width="48" height="24" rx="6" fill="var(--leaf)" stroke="var(--ink)" strokeWidth="2.2" />
+        <path d="M40 10v18" stroke="var(--jam)" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M25 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" fill="var(--butter)" />
+        <path d="M56 15l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5 1.5-3.5Z" fill="var(--jam)" />
+      </svg>
+    ),
   },
 ] as const;
 
@@ -139,18 +169,20 @@ export default function BakeryOrder({
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+  const isSystemDark = useSyncExternalStore(
+    subscribePrefersDark,
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+    () => false,
+  );
+  const activeTheme = theme ?? (isSystemDark ? "dark" : "light");
   const [error, setError] = useState("");
   const [cakeModalError, setCakeModalError] = useState("");
   const leadTime = cake ? 3 : 1;
 
-  useEffect(() => {
-    if (theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-    }
-  }, [theme]);
-
   function selectTheme(next: "light" | "dark") {
     setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+    document.documentElement.style.colorScheme = next;
   }
 
   useEffect(() => {
@@ -279,9 +311,36 @@ export default function BakeryOrder({
     <>
       <div className="mx-auto max-w-[920px] px-[22px]">
         {children}
-        <section className="py-[54px]" id="menu">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="m-0">This week’s bakes</h2>
+      </div>
+      <section className="recipe-board py-[54px]" id="menu" data-reveal="">
+        <div
+          aria-hidden="true"
+          className="gingham-corner pointer-events-none absolute -top-8 -right-8 h-36 w-36 rotate-12 rounded-bl-[56px] opacity-85 sm:h-48 sm:w-48"
+        />
+        <div
+          aria-hidden="true"
+          className="gingham-corner pointer-events-none absolute -bottom-8 -left-8 h-32 w-32 -rotate-12 rounded-tr-[52px] opacity-80 sm:h-44 sm:w-44"
+        />
+        <div className="relative z-10 mx-auto max-w-[920px] px-[22px]">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="mb-1.5 flex items-center gap-2">
+                <svg width="54" height="16" viewBox="0 0 54 16" fill="none" aria-hidden="true">
+                  <path d="M1 2h52" stroke="var(--mocha)" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M4 2l5 11 5-11Z" fill="var(--butter)" />
+                  <path d="M16 2l5 11 5-11Z" fill="var(--jam)" opacity="0.75" />
+                  <path d="M28 2l5 11 5-11Z" fill="var(--leaf)" />
+                  <path d="M40 2l5 11 5-11Z" fill="var(--caramel)" />
+                </svg>
+                <p
+                  className="m-0 text-lg leading-none text-[var(--jam)]"
+                  style={{ fontFamily: "Gaegu, cursive" }}
+                >
+                  Baked fresh in small batches
+                </p>
+              </div>
+              <h2 className="mt-1 mb-0">This week’s bakes</h2>
+            </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter bakes by category">
               {categories.map((category) => (
                 <button
@@ -298,7 +357,7 @@ export default function BakeryOrder({
           </div>
           <div id="list">
             {visibleBakes.map(({ name, description, price, index }) => (
-              <div className="item flex items-center justify-between gap-[16px] py-[16px]" key={name}>
+              <div className="item flex items-center justify-between gap-[16px] py-[16px] last:border-b-0" key={name}>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3>{name}</h3>
@@ -318,37 +377,162 @@ export default function BakeryOrder({
               </div>
             ))}
           </div>
-        </section>
-        <section className="py-[54px]" id="cakes">
-          <h2>Celebration cakes</h2>
-          <p>For birthdays, anniversaries and the “we just felt like it” days. Order three days ahead.</p>
-          {celebrationCakes.map((option) => (
-            <div className="item flex flex-wrap items-center justify-between gap-[16px] py-[16px]" key={option.name}>
-              <div>
-                <h3>{option.name}</h3>
-                <p>{option.description}</p>
+        </div>
+      </section>
+
+      <section className="band-cakes-boho pt-[96px] pb-[72px] sm:pt-[112px]" id="cakes" data-reveal="">
+        {/* Melting cream icing drip (top-left) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 420 140"
+          className="pointer-events-none absolute top-0 left-0 w-[210px] sm:w-[270px]"
+          fill="none"
+        >
+          <path
+            d="M0 0h420c-14 0-22 18-22 32 0 12-10 18-16 18s-14-8-14-20c0-10-10-14-16-14s-14 12-14 34c0 16-8 24-15 24s-14-10-14-26c0-18-12-22-18-22s-14 14-14 44c0 18-9 26-16 26s-15-12-15-34c0-20-11-26-19-26s-16 16-16 52c0 16-8 24-15 24s-14-12-14-36c0-24-12-30-20-30s-16 18-16 58c0 16-8 24-16 24s-15-12-15-40c0-24-11-30-19-30s-15 16-15 48c0 14-8 22-16 22S48 86 48 64c0-16-10-20-18-20S12 58 12 88c0 14-5 22-12 24V0Z"
+            fill="#fdf6e9"
+          />
+          <path d="M108 58v26M180 46v32M260 36v22" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.65" />
+        </svg>
+
+        {/* Boho organic curves & caramel blobs (bottom-right) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 360 180"
+          className="pointer-events-none absolute right-0 bottom-0 w-[260px] opacity-85 sm:w-[360px]"
+          fill="none"
+        >
+          <path
+            d="M120 180c20-58 68-92 128-76 42 11 72-18 112-44v120H120Z"
+            fill="var(--caramel)"
+            opacity="0.38"
+          />
+          <path
+            d="M30 120c45-28 88 22 140-6s92-48 150-16"
+            stroke="#fdf6e9"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            opacity="0.32"
+          />
+          <path
+            d="M60 142c42-22 80 18 128-6s86-42 138-14"
+            stroke="var(--butter)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            opacity="0.4"
+          />
+        </svg>
+
+        <div className="relative z-10 mx-auto max-w-[920px] px-[22px]">
+          <div className="mb-7">
+            <p
+              className="m-0 text-xl leading-none text-[var(--butter)]"
+              style={{ fontFamily: "Gaegu, cursive" }}
+            >
+              Order three days ahead
+            </p>
+            <h2 className="mt-1 mb-2 text-[#fdf6e9]">Celebration cakes</h2>
+            <p className="m-0 text-[#fdf6e9]/85">For birthdays, anniversaries and the “we just felt like it” days.</p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-3">
+            {celebrationCakes.map((option) => (
+              <div className="cake-card flex flex-col justify-between gap-5 p-5" key={option.name}>
+                <div>
+                  <div className="mb-3 inline-flex rounded-2xl bg-[var(--butter)] p-2.5">
+                    {option.icon}
+                  </div>
+                  <h3>{option.name}</h3>
+                  <p className="mt-2 mb-0 text-[0.95rem] opacity-90">{option.description}</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn w-full text-center"
+                  aria-label={`Choose ${option.name}`}
+                  onClick={() => openCakeModal(option)}
+                >
+                  {cake === option ? "Edit cake" : "Choose cake"}
+                </button>
               </div>
-              <button
-                type="button"
-                className="btn"
-                aria-label={`Choose ${option.name}`}
-                onClick={() => openCakeModal(option)}
-              >
-                {cake === option ? "Edit cake" : "Choose cake"}
-              </button>
-            </div>
-          ))}
-        </section>
-      </div>
-      <section className="band py-[54px]" id="order">
-        <div className="mx-auto max-w-[920px] px-[22px] two grid grid-cols-[1fr_1fr] gap-[44px]">
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="band py-[64px]" id="order" data-reveal="">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 180"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[130px] w-full opacity-35"
+          fill="none"
+        >
+          <path
+            d="M0 180V115c150-55 310-35 470 10s320 45 480-15c105-40 185-42 250-18v88H0Z"
+            fill="var(--bg)"
+            opacity="0.45"
+          />
+          <path
+            d="M0 132c160-48 330-24 500 18s340 38 510-16c75-24 135-26 190-12"
+            stroke="var(--butter)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        </svg>
+        <div className="relative z-10 mx-auto max-w-[920px] px-[22px] two grid grid-cols-[1fr_1fr] items-start gap-[44px]">
           <div>
-            <h2>How ordering works</h2>
-            <p>Pick your bakes, fill in the slip and send it to us on WhatsApp. We’ll reply to confirm the day, the total and how you’ll get it.</p>
-            <p>Please order at least a day ahead, or three days for celebration cakes. Ask us about eggless versions and tell us about any allergies. Our kitchen handles wheat, dairy and nuts.</p>
+            <p
+              className="m-0 text-xl leading-none text-[var(--jam)]"
+              style={{ fontFamily: "Gaegu, cursive" }}
+            >
+              Simple &amp; personal
+            </p>
+            <h2 className="mt-1 mb-5">How ordering works</h2>
+            <ol className="m-0 list-none space-y-4 p-0">
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--butter)] text-sm font-bold text-[var(--jam)]">
+                  1
+                </span>
+                <div>
+                  <strong className="block">Pick your bakes</strong>
+                  <span className="text-[0.95rem] opacity-90">Choose weekly bakes or customize a celebration cake.</span>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--butter)] text-sm font-bold text-[var(--jam)]">
+                  2
+                </span>
+                <div>
+                  <strong className="block">Fill in the slip</strong>
+                  <span className="text-[0.95rem] opacity-90">Add your name, pickup day, and any allergies or notes.</span>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--butter)] text-sm font-bold text-[var(--jam)]">
+                  3
+                </span>
+                <div>
+                  <strong className="block">Confirm on WhatsApp</strong>
+                  <span className="text-[0.95rem] opacity-90">We’ll reply to confirm the day, total, and pickup details.</span>
+                </div>
+              </li>
+            </ol>
+            <div className="mt-6 flex flex-wrap gap-2 text-xs font-bold">
+              <span className="rounded-full bg-[var(--bg)]/80 px-3 py-1">Eggless on request</span>
+              <span className="rounded-full bg-[var(--bg)]/80 px-3 py-1">1–3 days ahead</span>
+              <span className="rounded-full bg-[var(--bg)]/80 px-3 py-1">Wheat, dairy &amp; nuts kitchen</span>
+            </div>
           </div>
           <form className="slip" onSubmit={previewOrder} onChange={() => { setShowPreview(false); setError(""); }}>
-            <h3>Your order slip</h3>
+            <div
+              aria-hidden="true"
+              className="absolute -top-3 left-1/2 h-5 w-24 -translate-x-1/2 -rotate-2 rounded-sm bg-[var(--butter)] opacity-90 shadow-sm"
+            />
+            <p
+              className="m-0 text-base leading-none text-[var(--jam)]"
+              style={{ fontFamily: "Gaegu, cursive" }}
+            >
+              Little Tin Bakehouse · Order Pad
+            </p>
+            <h3 className="mt-1">Your order slip</h3>
             <p className="whitespace-pre-line" id="lines" aria-live="polite">
               {hasOrder ? orderSummary : "Your slip is empty. Choose a weekly bake or a celebration cake."}
             </p>
@@ -410,7 +594,7 @@ export default function BakeryOrder({
       </section>
       <div className="mx-auto max-w-[920px] px-[22px]">
         {story}
-        <section className="py-[54px]" id="photos">
+        <section className="py-[54px]" id="photos" data-reveal="">
           <h2>From our kitchen</h2>
           <p className="mb-6 mt-0">Click any snapshot to inspect or add it to your order.</p>
           <div className="shots">
@@ -707,9 +891,9 @@ export default function BakeryOrder({
         <button
           type="button"
           onClick={() => selectTheme("light")}
-          aria-pressed={theme === "light"}
+          aria-pressed={activeTheme === "light"}
           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-bold transition ${
-            theme === "light"
+            activeTheme === "light"
               ? "bg-[var(--jam)] text-[var(--bg)]"
               : "bg-transparent text-[var(--ink)] opacity-80 hover:opacity-100"
           }`}
@@ -723,9 +907,9 @@ export default function BakeryOrder({
         <button
           type="button"
           onClick={() => selectTheme("dark")}
-          aria-pressed={theme === "dark"}
+          aria-pressed={activeTheme === "dark"}
           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-bold transition ${
-            theme === "dark"
+            activeTheme === "dark"
               ? "bg-[var(--jam)] text-[var(--bg)]"
               : "bg-transparent text-[var(--ink)] opacity-80 hover:opacity-100"
           }`}

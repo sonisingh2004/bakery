@@ -1,124 +1,68 @@
 import BakeryOrder from "./bakery-order";
+import KitchenNote from "./kitchen-note";
+import ScrollReveal from "./scroll-reveal";
 
 const marginDoodles = [
-  // Upper hero & menu clusters
   {
     id: "cupcake",
-    position: "top-[130px] left-[3%] -rotate-12 text-[var(--jam)] opacity-25",
+    position: "top-[135px] left-[2.5%] -rotate-12 text-[var(--caramel)] opacity-35",
     svg: (
-      <svg width="78" height="78" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M16 32c0-9 7-16 16-16s16 7 16 16" />
-        <path d="M12 32h40l-4 18H16l-4-18Z" />
-        <path d="M32 10v6" />
+      <svg width="82" height="82" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 32c0-9 7-16 16-16s16 7 16 16" fill="var(--butter)" fillOpacity="0.35" />
+        <path d="M12 32h40l-4 18H16l-4-18Z" fill="var(--caramel)" fillOpacity="0.28" />
+        <circle cx="32" cy="14" r="3.5" fill="var(--jam)" fillOpacity="0.45" stroke="none" />
       </svg>
     ),
   },
   {
-    id: "sparkle-top-left",
-    position: "top-[215px] left-[9.5%] rotate-12 text-[var(--butter)] opacity-45",
+    id: "pretzel-top-right",
+    position: "top-[175px] right-[5.5%] rotate-[16deg] text-[var(--caramel)] opacity-35",
     svg: (
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 2l2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1L12 2Z" />
+      <svg width="74" height="74" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 44c-8 0-12-8-8-16 4-8 14-10 18-2 4-8 14-6 18 2 4 8 0 16-8 16-7 0-10-6-10-6s-3 6-10 6Z" />
       </svg>
     ),
   },
   {
-    id: "cookie",
-    position: "top-[175px] right-[7%] rotate-[18deg] text-[var(--jam)] opacity-25",
+    id: "baguette-left",
+    position: "top-[410px] left-[6%] rotate-[18deg] text-[var(--caramel)] opacity-30",
     svg: (
-      <svg width="62" height="62" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="32" cy="32" r="20" />
-        <circle cx="24" cy="26" r="2.2" fill="currentColor" />
-        <circle cx="38" cy="24" r="2.2" fill="currentColor" />
-        <circle cx="28" cy="38" r="2.2" fill="currentColor" />
-        <circle cx="40" cy="36" r="2.2" fill="currentColor" />
+      <svg width="88" height="88" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="32" cy="32" rx="22" ry="11" transform="rotate(-24 32 32)" fill="var(--butter)" fillOpacity="0.3" />
+        <path d="M23 28l3 7M31 24l3 7M39 20l3 7" />
       </svg>
     ),
   },
   {
-    id: "croissant",
-    position: "top-[420px] left-[7.5%] rotate-[15deg] text-[var(--leaf)] opacity-30",
+    id: "toast-right",
+    position: "top-[460px] right-[2.5%] -rotate-12 text-[var(--caramel)] opacity-35",
     svg: (
-      <svg width="84" height="84" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 40c-4-8 2-18 18-18s22 10 18 18c-4 6-10 4-18 4s-14 2-18-4Z" />
+      <svg width="76" height="76" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 26c-4 0-6-4-4-8 2-4 8-6 20-6s18 2 20 6c2 4 0 8-4 8v22a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V26Z" fill="var(--butter)" fillOpacity="0.35" />
+        <circle cx="27" cy="34" r="1.8" fill="currentColor" stroke="none" />
+        <circle cx="37" cy="34" r="1.8" fill="currentColor" stroke="none" />
+        <path d="M29 38c1.5 2 4.5 2 6 0" />
+      </svg>
+    ),
+  },
+  {
+    id: "croissant-lower-left",
+    position: "top-[1780px] left-[4%] -rotate-12 text-[var(--caramel)] opacity-35",
+    svg: (
+      <svg width="82" height="82" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 40c-4-8 2-18 18-18s22 10 18 18c-4 6-10 4-18 4s-14 2-18-4Z" fill="var(--butter)" fillOpacity="0.35" />
         <path d="M24 24l3 18M40 24l-3 18" />
       </svg>
     ),
   },
   {
-    id: "cake-slice",
-    position: "top-[490px] right-[2.5%] -rotate-[14deg] text-[var(--butter)] opacity-35",
+    id: "mug-lower-right",
+    position: "top-[1880px] right-[4%] rotate-12 text-[var(--jam)] opacity-25",
     svg: (
-      <svg width="74" height="74" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 46V30l36-10 4 26H12Z" />
-        <path d="M12 38h40" />
-        <circle cx="42" cy="16" r="4" />
-      </svg>
-    ),
-  },
-  // Mid-page menu & story clusters
-  {
-    id: "whisk",
-    position: "top-[780px] left-[2.5%] -rotate-[18deg] text-[var(--jam)] opacity-20",
-    svg: (
-      <svg width="66" height="66" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M32 34v20" />
-        <ellipse cx="32" cy="22" rx="10" ry="14" />
-        <ellipse cx="32" cy="22" rx="5" ry="14" />
-      </svg>
-    ),
-  },
-  {
-    id: "rolling-pin",
-    position: "top-[860px] right-[8.5%] rotate-[24deg] text-[var(--leaf)] opacity-30",
-    svg: (
-      <svg width="76" height="76" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="16" y="25" width="32" height="14" rx="4" />
-        <path d="M8 32h8M48 32h8" />
-      </svg>
-    ),
-  },
-  // Lower sections (story, cakes, photos, reviews)
-  {
-    id: "loaf",
-    position: "top-[1680px] left-[6.5%] rotate-[8deg] text-[var(--butter)] opacity-35",
-    svg: (
-      <svg width="78" height="78" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 44V30c0-10 8-16 20-16s20 6 20 16v14H12Z" />
-        <path d="M22 22l4 8M32 20l4 8M42 22l4 8" />
-      </svg>
-    ),
-  },
-  {
-    id: "mug",
-    position: "top-[1820px] right-[3.5%] -rotate-[10deg] text-[var(--jam)] opacity-25",
-    svg: (
-      <svg width="68" height="68" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M16 26h26v16a10 10 0 0 1-10 10h-6a10 10 0 0 1-10-10V26Z" />
+      <svg width="72" height="72" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 26h26v16a10 10 0 0 1-10 10h-6a10 10 0 0 1-10-10V26Z" fill="var(--butter)" fillOpacity="0.3" />
         <path d="M42 30h5a5 5 0 0 1 0 10h-5" />
         <path d="M24 18c0-3 2-4 2-6M32 18c0-3 2-4 2-6" />
-      </svg>
-    ),
-  },
-  {
-    id: "sparkle-bottom-right",
-    position: "top-[1765px] right-[9.5%] rotate-6 text-[var(--butter)] opacity-45",
-    svg: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 2l2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1L12 2Z" />
-      </svg>
-    ),
-  },
-  {
-    id: "wheat",
-    position: "top-[2350px] left-[3%] rotate-[14deg] text-[var(--leaf)] opacity-30",
-    svg: (
-      <svg width="70" height="70" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M32 54V16" />
-        <path d="M32 22c-6 0-10-4-10-10 6 0 10 4 10 10Z" />
-        <path d="M32 22c6 0 10-4 10-10-6 0-10 4-10 10Z" />
-        <path d="M32 34c-6 0-10-4-10-10 6 0 10 4 10 10Z" />
-        <path d="M32 34c6 0 10-4 10-10-6 0-10 4-10 10Z" />
       </svg>
     ),
   },
@@ -127,19 +71,28 @@ const marginDoodles = [
 export default function Home() {
   return (
     <div className="relative overflow-x-clip">
-      {marginDoodles.map((doodle) => (
+      <ScrollReveal />
+      {marginDoodles.map((doodle, index) => (
         <div
           key={doodle.id}
           aria-hidden="true"
           className={`pointer-events-none absolute hidden min-[1280px]:block ${doodle.position}`}
         >
-          {doodle.svg}
+          <span
+            className="doodle-float"
+            style={{
+              animationDelay: `${(index * 0.7).toFixed(1)}s`,
+              animationDuration: `${6.2 + (index % 4) * 0.8}s`,
+            }}
+          >
+            {doodle.svg}
+          </span>
         </div>
       ))}
       <div className="cloth" />
       <BakeryOrder
         story={
-            <section className="py-[54px] two grid grid-cols-[1fr_1fr] gap-[44px]" id="story">
+            <section className="py-[54px] two grid grid-cols-[1fr_1fr] gap-[44px]" id="story" data-reveal="">
               <div>
                 <h2>Our story</h2>
                 <p>It started with one dented cake tin and a birthday nobody wanted to buy a cake for. Then a neighbour asked for one, and then her cousin did.</p>
@@ -204,14 +157,11 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <div className="note">
-            <span className="mb-1 block text-base text-[var(--jam)]">From the kitchen</span>
-            Today the house smells of cinnamon.<br />Fair warning: the first tray of cookies never survives the family.
-          </div>
+          <KitchenNote />
         </header>
       </BakeryOrder>
       <div className="mx-auto max-w-[920px] px-[22px]">
-        <section className="py-[54px]" id="reviews">
+        <section className="py-[54px]" id="reviews" data-reveal="">
           <h2>Kind words</h2>
           <p className="mt-0 mb-6">These are sample reviews to show the layout. Real customer words will go here.</p>
           <div className="grid gap-5 sm:grid-cols-3">
@@ -235,7 +185,7 @@ export default function Home() {
             </blockquote>
           </div>
         </section>
-        <section className="py-[54px]" id="faq">
+        <section className="py-[54px]" id="faq" data-reveal="">
           <h2>Common questions</h2>
           <div className="item flex items-center justify-between gap-[16px] py-[16px]">
             <details className="w-full">
@@ -263,7 +213,7 @@ export default function Home() {
           </div>
         </section>
       </div>
-      <footer className="mx-auto max-w-[920px] border-t-2 border-dotted border-[var(--check)] px-[22px] py-[44px] text-center">
+      <footer className="mx-auto max-w-[920px] border-t-2 border-dotted border-[var(--check)] px-[22px] py-[44px] text-center" data-reveal="">
         <h3>Come hungry.</h3>
         <p className="mt-2 mb-4">Pickup from our doorstep, Tuesday to Sunday, 10 am to 7 pm.</p>
         <p className="m-0 text-sm opacity-75" style={{ fontFamily: "Gaegu, cursive" }}>

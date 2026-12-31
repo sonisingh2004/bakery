@@ -4,63 +4,44 @@ export default function Home() {
   return (
     <>
       <div className="cloth" />
-      <BakeryOrder>
-        <nav className="flex flex-wrap justify-between gap-[10px] pt-[20px]">
-          <b>Little Tin Bakehouse</b>
-          <span>
-            <a href="#menu">This week’s bakes</a>
-            <a href="#story">Our story</a>
-            <a href="#cakes">Celebration cakes</a>
-            <a href="#photos">Photos</a>
-            <a href="#reviews">Reviews</a>
-            <a href="#faq">Questions</a>
-            <a href="#order">Order</a>
-          </span>
+      <BakeryOrder
+        story={
+            <section className="py-[54px] two grid grid-cols-[1fr_1fr] gap-[44px]" id="story">
+              <div>
+                <h2>Our story</h2>
+                <p>It started with one dented cake tin and a birthday nobody wanted to buy a cake for. Then a neighbour asked for one, and then her cousin did.</p>
+                <p>We still bake in the same home kitchen, in small batches, and taste the batter more often than we should.</p>
+              </div>
+              <div className="note">What goes in: real butter, good cocoa, fruit that is actually ripe, and patience.</div>
+            </section>
+        }
+      >
+        <nav
+          aria-label="Primary"
+          className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 pt-[20px]"
+        >
+          <b className="whitespace-nowrap">Little Tin Bakehouse</b>
+          <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2">
+            <a className="whitespace-nowrap" href="#menu">This week’s bakes</a>
+            <a className="whitespace-nowrap" href="#story">Our story</a>
+            <a className="whitespace-nowrap" href="#cakes">Celebration cakes</a>
+            <a className="whitespace-nowrap" href="#photos">Photos</a>
+            <a className="whitespace-nowrap" href="#reviews">Reviews</a>
+            <a className="whitespace-nowrap" href="#faq">Questions</a>
+            <a className="whitespace-nowrap" href="#order">Order</a>
+          </div>
         </nav>
         <header>
           <div>
+            <p className="mt-0 mb-2 font-bold text-[var(--jam)]">Bakery Website Demo</p>
             <h1>Baked at home, the slow way.</h1>
-            <p>Small batches of cakes, cookies and bread from one busy kitchen. Tell us a day ahead and yours comes out of the oven that morning.</p>
+            <p className="mt-4 mb-6">Small batches of cakes, cookies and bread from one busy kitchen. Tell us a day ahead and yours comes out of the oven that morning.</p>
             <a className="btn" href="#menu">Choose your bakes</a>
           </div>
           <div className="note">Today the house smells of cinnamon.<br />Fair warning: the first tray of cookies never survives the family.</div>
         </header>
       </BakeryOrder>
       <div className="mx-auto max-w-[920px] px-[22px]">
-        <section className="py-[54px] two grid grid-cols-[1fr_1fr] gap-[44px]" id="story">
-          <div>
-            <h2>Our story</h2>
-            <p>It started with one dented cake tin and a birthday nobody wanted to buy a cake for. Then a neighbour asked for one, and then her cousin did.</p>
-            <p>We still bake in the same home kitchen, in small batches, and taste the batter more often than we should.</p>
-          </div>
-          <div className="note">What goes in: real butter, good cocoa, fruit that is actually ripe, and patience.</div>
-        </section>
-        <section className="py-[54px]" id="cakes">
-          <h2>Celebration cakes</h2>
-          <p>For birthdays, anniversaries and the “we just felt like it” days. Order three days ahead.</p>
-          <div className="item flex items-center justify-between gap-[16px] py-[16px]">
-            <div>
-              <h3>Fresh fruit cream cake</h3>
-              <p>Light sponge with seasonal fruit, from ₹800 a kilo</p>
-            </div>
-          </div>
-          <div className="item flex items-center justify-between gap-[16px] py-[16px]">
-            <div>
-              <h3>Chocolate truffle cake</h3>
-              <p>Layers of ganache, from ₹1,100 a kilo</p>
-            </div>
-          </div>
-          <div className="item flex items-center justify-between gap-[16px] py-[16px]">
-            <div>
-              <h3>Your own idea</h3>
-              <p>Send us a photo or a theme and we’ll quote a price</p>
-            </div>
-          </div>
-          <p>
-            <a className="btn" href="#order">Ask for a cake</a>
-          </p>
-          <p>Write your cake, size and date in the note on the order slip, after adding any bake, or message us directly.</p>
-        </section>
         <section className="py-[54px]" id="photos">
           <h2>From our kitchen</h2>
           <div className="shots">

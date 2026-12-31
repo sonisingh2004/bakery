@@ -78,6 +78,7 @@ h3 {
   height: 64px;
   background: repeating-linear-gradient(90deg, var(--check) 0 24px, transparent 24px 48px), repeating-linear-gradient(0deg, var(--check) 0 24px, transparent 24px 48px);
   -webkit-mask: radial-gradient(14px at 50% 0, #000 98%, #0000) 50% 100%/28px 14px repeat-x, linear-gradient(#000 0 0) top/100% calc(100% - 14px) no-repeat;
+  mask: radial-gradient(14px at 50% 0, #000 98%, #0000) 50% 100%/28px 14px repeat-x, linear-gradient(#000 0 0) top/100% calc(100% - 14px) no-repeat;
 }
 
 a {
@@ -87,10 +88,6 @@ a {
 
 nav b {
   font-family: 'Young Serif', serif;
-}
-
-nav a {
-  margin-left: 18px;
 }
 
 header {
@@ -181,7 +178,7 @@ label {
   margin-top: 12px;
 }
 
-input, textarea {
+input, textarea, select {
   width: 100%;
   font: inherit;
   color: var(--ink);

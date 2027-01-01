@@ -1,147 +1,71 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import BakeryCalendar from "./bakery-calendar";
+import Image from "next/image";
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import BakeryCalendar, {
+  earliestOpenIso,
+  formatReadableDate,
+  isClosedBakeryDay,
+} from "./bakery-calendar";
+import {
+  BAKERY_CONFIG,
+  CATEGORIES,
+  DEMO_CELEBRATION_CAKES,
+  DEMO_WEEKLY_BAKES,
+  EGG_PREFERENCES,
+  calculateCakeUnitPrice,
+  type CakeWeightOption,
+  type Category,
+  type EggPreference,
+  type WeeklyBakeItem,
+} from "./bakery-config";
 
-function subscribePrefersDark(callback: () => void) {
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
+interface CustomCakeOrder {
+  id: string;
+  name: string;
+  basePricePerKg: number | null;
+  flavours: readonly string[];
+  weights: readonly CakeWeightOption[];
+  leadTimeDays: number;
+  image: string;
+  flavour: string;
+  weight: string;
+  preference: EggPreference;
+  quantity: number;
+  cakeMessage: string;
+  instructions: string;
+  referenceImageName: string;
+  referenceImageUrl: string;
+  unitPrice: number | null;
 }
 
-const celebrationCakes = [
-  {
-    name: "Fresh fruit cream cake",
-    description: "Light sponge with seasonal fruit, from ₹800 a kilo",
-    flavours: ["Vanilla", "Chocolate"],
-    icon: (
-      <svg viewBox="0 0 80 64" className="h-14 w-16" fill="none" aria-hidden="true">
-        <rect x="14" y="30" width="52" height="24" rx="6" fill="var(--butter)" stroke="var(--ink)" strokeWidth="2.2" />
-        <path d="M14 36c6 5 12 5 18 0s12 5 18 0 12 5 16 0" stroke="var(--jam)" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="40" cy="21" r="6" fill="var(--jam)" />
-        <path d="M40 15c2-4 6-5 8-4" stroke="var(--leaf)" strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    name: "Chocolate truffle cake",
-    description: "Layers of ganache, from ₹1,100 a kilo",
-    flavours: ["Dark chocolate", "Milk chocolate"],
-    icon: (
-      <svg viewBox="0 0 80 64" className="h-14 w-16" fill="none" aria-hidden="true">
-        <rect x="18" y="20" width="44" height="14" rx="5" fill="#6b3a26" stroke="var(--ink)" strokeWidth="2.2" />
-        <rect x="12" y="34" width="56" height="20" rx="6" fill="#4f291a" stroke="var(--ink)" strokeWidth="2.2" />
-        <path d="M22 20c4 5 8 5 12 0s8 5 12 0 8 5 12 0" stroke="var(--butter)" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="40" cy="13" r="4" fill="var(--jam)" />
-      </svg>
-    ),
-  },
-  {
-    name: "Your own idea",
-    description: "Send us a photo or a theme and we’ll quote a price",
-    flavours: ["Vanilla", "Chocolate", "Discuss on WhatsApp"],
-    icon: (
-      <svg viewBox="0 0 80 64" className="h-14 w-16" fill="none" aria-hidden="true">
-        <rect x="16" y="28" width="48" height="24" rx="6" fill="var(--leaf)" stroke="var(--ink)" strokeWidth="2.2" />
-        <path d="M40 10v18" stroke="var(--jam)" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M25 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" fill="var(--butter)" />
-        <path d="M56 15l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5 1.5-3.5Z" fill="var(--jam)" />
-      </svg>
-    ),
-  },
-] as const;
-
-function earliestDate(daysAhead: number) {
-  const date = new Date();
-  date.setDate(date.getDate() + daysAhead);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+interface GalleryPhoto {
+  id: string;
+  caption: string;
+  image: string;
+  bakeIndex: number;
 }
 
-const categories = ["All", "Cakes", "Cookies & Rolls", "Bread"] as const;
-type Category = (typeof categories)[number];
-
-const bakes = [
-  {
-    name: "Banana walnut loaf",
-    description: "Very ripe bananas, toasted walnuts. 500 g",
-    price: 350,
-    category: "Bread",
-  },
-  {
-    name: "Chocolate fudge cake",
-    description: "Dark, dense and unapologetic. Half kilo",
-    price: 650,
-    category: "Cakes",
-  },
-  {
-    name: "Brown butter cookies",
-    description: "Crisp edges, soft middles. Box of 6",
-    price: 280,
-    category: "Cookies & Rolls",
-  },
-  {
-    name: "Cinnamon rolls",
-    description: "Sticky, with cream cheese icing. Box of 4",
-    price: 360,
-    category: "Cookies & Rolls",
-  },
-  {
-    name: "Garlic herb focaccia",
-    description: "Olive oil, rosemary, flaky salt. One tray",
-    price: 240,
-    category: "Bread",
-  },
-] as const;
-
-const photos = [
+const galleryPhotos: readonly GalleryPhoto[] = [
   {
     id: "cake",
-    caption: "Chocolate cake (demo picture)",
-    ariaLabel: "Drawing of a cake",
+    caption: "Chocolate fudge cake",
+    image: "/images/chocolate-fudge-cake.jpg",
     bakeIndex: 1,
-    svg: (
-      <svg viewBox="0 0 200 150" role="img" aria-label="Drawing of a cake">
-        <rect x="45" y="65" width="110" height="55" rx="6" fill="#6b3a26" />
-        <rect x="45" y="58" width="110" height="18" rx="9" fill="#fff3dc" />
-        <circle cx="100" cy="48" r="11" fill="#9e2f48" />
-      </svg>
-    ),
   },
   {
     id: "cookies",
-    caption: "Brown butter cookies (demo picture)",
-    ariaLabel: "Drawing of cookies",
+    caption: "Brown butter cookies",
+    image: "/images/brown-butter-cookies.jpg",
     bakeIndex: 2,
-    svg: (
-      <svg viewBox="0 0 200 150" role="img" aria-label="Drawing of cookies">
-        <g fill="#c98a45">
-          <circle cx="75" cy="70" r="38" />
-          <circle cx="128" cy="92" r="38" />
-        </g>
-        <g fill="#43261b">
-          <circle cx="62" cy="60" r="6" />
-          <circle cx="88" cy="76" r="6" />
-          <circle cx="120" cy="82" r="6" />
-          <circle cx="142" cy="102" r="6" />
-        </g>
-      </svg>
-    ),
   },
   {
     id: "loaf",
-    caption: "Fresh loaf (demo picture)",
-    ariaLabel: "Drawing of a bread loaf",
+    caption: "Banana walnut loaf",
+    image: "/images/banana-walnut-loaf.jpg",
     bakeIndex: 0,
-    svg: (
-      <svg viewBox="0 0 200 150" role="img" aria-label="Drawing of a bread loaf">
-        <path d="M40 115V75Q45 40 100 40T160 75v40z" fill="#c98a45" />
-        <path d="M70 55l12 22M98 50l12 22M126 55l12 22" stroke="#fff3dc" strokeWidth="6" strokeLinecap="round" />
-      </svg>
-    ),
   },
-] as const;
+];
 
 export default function BakeryOrder({
   children,
@@ -150,85 +74,137 @@ export default function BakeryOrder({
   children: ReactNode;
   story: ReactNode;
 }) {
-  const [quantities, setQuantities] = useState(() => bakes.map(() => 0));
+  const [quantities, setQuantities] = useState(() => DEMO_WEEKLY_BAKES.map(() => 0));
   const [activeCategory, setActiveCategory] = useState<Category>("All");
-  const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
+  const [activePreviewIndex, setActivePreviewIndex] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [note, setNote] = useState("");
-  const [cake, setCake] = useState<(typeof celebrationCakes)[number]>();
-  const [size, setSize] = useState("");
-  const [flavour, setFlavour] = useState("");
-  const [cakeMessage, setCakeMessage] = useState("");
+  const [customCake, setCustomCake] = useState<CustomCakeOrder | null>(null);
+  const [cakeDraft, setCakeDraft] = useState<CustomCakeOrder | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const [cakeDraft, setCakeDraft] = useState<{
-    option: (typeof celebrationCakes)[number];
-    size: string;
-    flavour: string;
-    message: string;
-  } | null>(null);
+  const [whatsappSent, setWhatsappSent] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
-  const isSystemDark = useSyncExternalStore(
-    subscribePrefersDark,
-    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
-    () => false,
-  );
-  const activeTheme = theme ?? (isSystemDark ? "dark" : "light");
   const [error, setError] = useState("");
   const [cakeModalError, setCakeModalError] = useState("");
-  const leadTime = cake ? 3 : 1;
 
-  function selectTheme(next: "light" | "dark") {
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    document.documentElement.style.colorScheme = next;
-  }
+  const leadTime = customCake ? customCake.leadTimeDays : 1;
 
   useEffect(() => {
-    if (activePhotoIndex === null && !showPreview && !cakeDraft) return;
+    if (activePreviewIndex === null && !showPreview && !cakeDraft) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setActivePhotoIndex(null);
+        setActivePreviewIndex(null);
         setShowPreview(false);
         setCakeDraft(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activePhotoIndex, showPreview, cakeDraft]);
+  }, [activePreviewIndex, showPreview, cakeDraft]);
 
-  function openCakeModal(option: (typeof celebrationCakes)[number]) {
-    const isCurrent = cake === option;
+  function openCelebrationCakeModal(option: (typeof DEMO_CELEBRATION_CAKES)[number]) {
+    const isCurrent = customCake?.id === option.id;
     setCakeModalError("");
     setCakeDraft({
-      option,
-      size: isCurrent ? size : "",
-      flavour: isCurrent ? flavour : "",
-      message: isCurrent ? cakeMessage : "",
+      id: option.id,
+      name: option.name,
+      basePricePerKg: option.basePricePerKg,
+      flavours: option.flavours,
+      weights: option.weights,
+      leadTimeDays: option.leadTimeDays,
+      image: option.image,
+      flavour: isCurrent ? customCake.flavour : option.flavours[0],
+      weight: isCurrent ? customCake.weight : "1 kg",
+      preference: isCurrent ? customCake.preference : "Eggless",
+      quantity: isCurrent ? customCake.quantity : 1,
+      cakeMessage: isCurrent ? customCake.cakeMessage : "",
+      instructions: isCurrent ? customCake.instructions : "",
+      referenceImageName: isCurrent ? customCake.referenceImageName : "",
+      referenceImageUrl: isCurrent ? customCake.referenceImageUrl : "",
+      unitPrice: isCurrent
+        ? customCake.unitPrice
+        : calculateCakeUnitPrice(option.basePricePerKg, option.weights, "1 kg"),
+    });
+  }
+
+  function openWeeklyCakeModal(bake: WeeklyBakeItem) {
+    const isCurrent = customCake?.id === bake.id;
+    const flavours = bake.customFlavours ?? ["Chocolate", "Dark chocolate"];
+    const weights: readonly CakeWeightOption[] = [
+      { label: "500 g", multiplier: 0.6 },
+      { label: "1 kg", multiplier: 1 },
+      { label: "2 kg", multiplier: 1.9 },
+    ];
+    const basePerKg = bake.customBasePricePerKg ?? bake.price;
+    setCakeModalError("");
+    setCakeDraft({
+      id: bake.id,
+      name: bake.name,
+      basePricePerKg: basePerKg,
+      flavours,
+      weights,
+      leadTimeDays: bake.leadTimeDays,
+      image: bake.image,
+      flavour: isCurrent ? customCake.flavour : flavours[0],
+      weight: isCurrent ? customCake.weight : "1 kg",
+      preference: isCurrent ? customCake.preference : "Eggless",
+      quantity: isCurrent ? customCake.quantity : 1,
+      cakeMessage: isCurrent ? customCake.cakeMessage : "",
+      instructions: isCurrent ? customCake.instructions : "",
+      referenceImageName: isCurrent ? customCake.referenceImageName : "",
+      referenceImageUrl: isCurrent ? customCake.referenceImageUrl : "",
+      unitPrice: isCurrent
+        ? customCake.unitPrice
+        : calculateCakeUnitPrice(basePerKg, weights, "1 kg"),
     });
   }
 
   function clearCake() {
-    setCake(undefined);
-    setSize("");
-    setFlavour("");
-    setCakeMessage("");
+    setCustomCake(null);
     setShowPreview(false);
     setError("");
     setCakeModalError("");
   }
 
+  function handleDraftReferenceImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file || !cakeDraft) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setCakeDraft((prev) =>
+          prev
+            ? {
+                ...prev,
+                referenceImageName: file.name,
+                referenceImageUrl: reader.result as string,
+              }
+            : null,
+        );
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   function saveCakeFromModal() {
     if (!cakeDraft) return;
-    if (!cakeDraft.size || !cakeDraft.flavour) {
-      setCakeModalError("Please pick both a size and a flavour for your cake.");
+    if (!cakeDraft.weight || !cakeDraft.flavour) {
+      setCakeModalError("Please pick both a weight and a flavour for your cake.");
       return;
     }
-    setCake(cakeDraft.option);
-    setSize(cakeDraft.size);
-    setFlavour(cakeDraft.flavour);
-    setCakeMessage(cakeDraft.message);
+    if (date) {
+      const earliestForCake = earliestOpenIso(cakeDraft.leadTimeDays);
+      if (date < earliestForCake || isClosedBakeryDay(date)) {
+        setDate("");
+      }
+    }
+    const unitPrice = calculateCakeUnitPrice(
+      cakeDraft.basePricePerKg,
+      cakeDraft.weights,
+      cakeDraft.weight,
+    );
+    setCustomCake({ ...cakeDraft, unitPrice });
     setShowPreview(false);
     setError("");
     setCakeModalError("");
@@ -244,52 +220,150 @@ export default function BakeryOrder({
     );
   }
 
-  const lines = bakes.flatMap((bake, index) =>
-    quantities[index] ? [`${quantities[index]} × ${bake.name}`] : [],
+  const weeklyLines = DEMO_WEEKLY_BAKES.flatMap((bake, index) =>
+    quantities[index]
+      ? [`${quantities[index]} × ${bake.name} (₹${bake.price * quantities[index]})`]
+      : [],
   );
-  const total = bakes.reduce(
+  const weeklyTotal = DEMO_WEEKLY_BAKES.reduce(
     (sum, bake, index) => sum + bake.price * quantities[index],
     0,
   );
-  const hasOrder = lines.length > 0 || Boolean(cake);
+  const customCakeTotal =
+    customCake && customCake.unitPrice !== null
+      ? customCake.unitPrice * customCake.quantity
+      : 0;
+  const total = weeklyTotal + customCakeTotal;
+  const hasUnpricedCustomCake = customCake !== null && customCake.unitPrice === null;
+  const hasOrder = weeklyLines.length > 0 || Boolean(customCake);
+
   const orderSummary = [
-    ...lines,
-    ...(cake ? [`1 × ${cake.name}`] : []),
-    ...(lines.length ? [`${cake ? "Weekly bakes subtotal" : "Total"}: ₹${total}`] : []),
-    ...(cake ? ["Cake price to be confirmed on WhatsApp."] : []),
+    ...weeklyLines,
+    ...(customCake
+      ? [
+          `${customCake.quantity} × ${customCake.name} (${customCake.weight}, ${customCake.flavour}, ${customCake.preference})${
+            customCake.unitPrice !== null
+              ? ` — ₹${customCake.unitPrice * customCake.quantity}`
+              : " — Price on WhatsApp"
+          }`,
+        ]
+      : []),
+    ...(total > 0
+      ? [
+          `${hasUnpricedCustomCake ? "Estimated subtotal" : "Total"}: ₹${total}${
+            hasUnpricedCustomCake ? " (+ custom cake quote)" : ""
+          }`,
+        ]
+      : hasUnpricedCustomCake
+        ? ["Cake price to be confirmed on WhatsApp."]
+        : []),
   ].join("\n");
+
+  const readablePickupDate = date ? formatReadableDate(date) : "";
+  const combinedInstructions = [
+    customCake?.instructions.trim(),
+    note.trim(),
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
   const message = [
-    "Hi! I’d like to order:",
-    orderSummary,
-    ...(cake ? [`Cake size: ${size}`, `Cake flavour: ${flavour}`] : []),
-    ...(cake && cakeMessage.trim() ? [`Cake message: ${cakeMessage.trim()}`] : []),
-    `Name: ${name.trim()}`,
-    `Day: ${date}`,
-    ...(note.trim() ? [`Note: ${note.trim()}`] : []),
+    "🎂 New Bakery Order Request",
+    "",
+    `Customer Name: ${name.trim()}`,
+    ...(customCake
+      ? [
+          `Product: ${customCake.name}`,
+          `Flavour: ${customCake.flavour}`,
+          `Weight: ${customCake.weight}`,
+          `Preference: ${customCake.preference}`,
+          `Quantity: ${customCake.quantity}`,
+          ...(customCake.cakeMessage.trim()
+            ? [`Cake Message: ${customCake.cakeMessage.trim()}`]
+            : []),
+        ]
+      : []),
+    ...(weeklyLines.length > 0
+      ? [
+          customCake ? "Additional Bakes:" : "Products:",
+          ...weeklyLines,
+        ]
+      : []),
+    `Pickup Date: ${readablePickupDate}`,
+    ...(combinedInstructions ? [`Special Instructions: ${combinedInstructions}`] : []),
+    "",
+    ...(total > 0
+      ? [
+          `Total: ₹${total}${hasUnpricedCustomCake ? " (+ custom cake quote)" : ""}`,
+        ]
+      : ["Total: To be quoted on WhatsApp"]),
+    ...(customCake?.referenceImageName
+      ? [
+          "",
+          `Reference Image: ${customCake.referenceImageName} (I will attach this photo in WhatsApp chat)`,
+        ]
+      : []),
+    "",
+    "Please confirm availability and order details.",
   ].join("\n");
 
-  const visibleBakes = bakes
-    .map((bake, index) => ({ ...bake, index }))
-    .filter((bake) => activeCategory === "All" || bake.category === activeCategory);
+  const visibleBakes = DEMO_WEEKLY_BAKES.map((bake, index) => ({
+    ...bake,
+    index,
+  })).filter(
+    (bake) => activeCategory === "All" || bake.category === activeCategory,
+  );
 
-  const activePhoto = activePhotoIndex !== null ? photos[activePhotoIndex] : null;
-  const activePhotoBake = activePhoto ? bakes[activePhoto.bakeIndex] : null;
+  const activePreviewBake =
+    activePreviewIndex !== null ? DEMO_WEEKLY_BAKES[activePreviewIndex] : null;
 
   function previewOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setShowPreview(false);
     if (!hasOrder) {
-      setError("Choose a weekly bake or a celebration cake first.");
+      setError("Please add at least one weekly bake or customize a cake first.");
       return;
     }
-    const earliest = earliestDate(leadTime);
-    if (!name.trim() || !date || date < earliest || (cake && (!size || !flavour))) {
-      setError(`Enter your name, choose a date at least ${leadTime === 1 ? "one day" : "three days"} ahead${cake ? ", and select a cake size and flavour" : ""}.`);
+    if (!name.trim()) {
+      setError("Please enter your name so we know who the order is for.");
+      return;
+    }
+    if (!date) {
+      setError("Please choose a pickup date from the calendar.");
+      return;
+    }
+    if (isClosedBakeryDay(date)) {
+      setError("We’re closed on Mondays (open Tue–Sun). Please pick another day.");
+      return;
+    }
+    const earliest = earliestOpenIso(leadTime);
+    if (date < earliest) {
+      setError(
+        `This order needs at least ${
+          leadTime === 1 ? "1 day" : `${leadTime} days`
+        } notice. Earliest available: ${formatReadableDate(earliest)}.`,
+      );
+      return;
+    }
+    if (customCake && (!customCake.weight || !customCake.flavour)) {
+      setError("Please select a weight and flavour for your cake.");
       return;
     }
     setError("");
     setCopied(false);
+    setWhatsappSent(false);
     setShowPreview(true);
+  }
+
+  function startNewOrder() {
+    setQuantities(DEMO_WEEKLY_BAKES.map(() => 0));
+    setCustomCake(null);
+    setDate("");
+    setNote("");
+    setError("");
+    setCopied(false);
+    setWhatsappSent(false);
+    setShowPreview(false);
   }
 
   async function copyMessage() {
@@ -302,13 +376,29 @@ export default function BakeryOrder({
     }
   }
 
-  const itemCount = quantities.reduce((sum, q) => sum + q, 0) + (cake ? 1 : 0);
+  const itemCount =
+    quantities.reduce((sum, q) => sum + q, 0) +
+    (customCake ? customCake.quantity : 0);
+
+  const whatsappHref = BAKERY_CONFIG.whatsappNumber
+    ? `https://wa.me/${BAKERY_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+  const draftUnitPrice = cakeDraft
+    ? calculateCakeUnitPrice(
+        cakeDraft.basePricePerKg,
+        cakeDraft.weights,
+        cakeDraft.weight,
+      )
+    : null;
 
   return (
     <>
       <div className="mx-auto max-w-[920px] px-[22px]">
         {children}
       </div>
+
+      {/* Notebook-style menu with scrapbook photo thumbnails */}
       <section className="recipe-board py-[54px]" id="menu" data-reveal="">
         <div
           aria-hidden="true"
@@ -339,7 +429,7 @@ export default function BakeryOrder({
               <h2 className="mt-1 mb-0">This week’s bakes</h2>
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter bakes by category">
-              {categories.map((category) => (
+              {CATEGORIES.map((category) => (
                 <button
                   key={category}
                   type="button"
@@ -353,23 +443,73 @@ export default function BakeryOrder({
             </div>
           </div>
           <div id="list">
-            {visibleBakes.map(({ name, description, price, index }) => (
-              <div className="item flex items-center justify-between gap-[16px] py-[16px] last:border-b-0" key={name}>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3>{name}</h3>
-                    {quantities[index] > 0 && (
-                      <span className="rounded-full bg-[var(--butter)] px-2.5 py-0.5 text-xs font-bold text-[var(--jam)]">
-                        {quantities[index]} in slip
-                      </span>
+            {visibleBakes.map((bake) => (
+              <div
+                className="item flex flex-wrap items-center justify-between gap-4 py-[16px] last:border-b-0 sm:flex-nowrap"
+                key={bake.id}
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setActivePreviewIndex(bake.index)}
+                    aria-label={`Preview ${bake.name}`}
+                    className="relative h-16 w-16 shrink-0 -rotate-2 cursor-pointer border-0 bg-[var(--butter)] p-1 shadow-[2px_3px_0_var(--check)] transition hover:rotate-0 hover:scale-105 sm:h-[72px] sm:w-[72px]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-1.5 left-1/2 h-2.5 w-7 -translate-x-1/2 rotate-2 bg-[var(--leaf)] opacity-90"
+                    />
+                    <div className="relative h-full w-full overflow-hidden">
+                      <Image
+                        src={bake.image}
+                        alt={bake.name}
+                        fill
+                        sizes="72px"
+                        className="object-cover"
+                      />
+                    </div>
+                  </button>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3>{bake.name}</h3>
+                      {quantities[bake.index] > 0 && (
+                        <span className="rounded-full bg-[var(--butter)] px-2.5 py-0.5 text-xs font-bold text-[var(--jam)]">
+                          {quantities[bake.index]} in slip
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[0.95rem] opacity-90">
+                      {bake.description}, <strong>₹{bake.price}</strong>
+                    </p>
+                    {bake.isCustomizableCake && (
+                      <button
+                        type="button"
+                        onClick={() => openWeeklyCakeModal(bake)}
+                        className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-xs font-bold text-[var(--jam)] underline underline-offset-4"
+                      >
+                        {customCake?.id === bake.id
+                          ? "Edit custom cake"
+                          : "Customize flavour, weight & eggless →"}
+                      </button>
                     )}
                   </div>
-                  <p>{description}, ₹{price}</p>
                 </div>
                 <div className="qty flex items-center gap-[10px] whitespace-nowrap">
-                  <button type="button" aria-label={`Remove one ${name}`} onClick={() => changeQuantity(index, -1)}>−</button>
-                  <output id={`q${index}`}>{quantities[index]}</output>
-                  <button type="button" aria-label={`Add one ${name}`} onClick={() => changeQuantity(index, 1)}>+</button>
+                  <button
+                    type="button"
+                    aria-label={`Remove one ${bake.name}`}
+                    onClick={() => changeQuantity(bake.index, -1)}
+                  >
+                    −
+                  </button>
+                  <output id={`q${bake.index}`}>{quantities[bake.index]}</output>
+                  <button
+                    type="button"
+                    aria-label={`Add one ${bake.name}`}
+                    onClick={() => changeQuantity(bake.index, 1)}
+                  >
+                    +
+                  </button>
                 </div>
               </div>
             ))}
@@ -377,8 +517,8 @@ export default function BakeryOrder({
         </div>
       </section>
 
+      {/* Celebration cakes section */}
       <section className="band-cakes-boho pt-[96px] pb-[72px] sm:pt-[112px]" id="cakes" data-reveal="">
-        {/* Melting cream icing drip (top-left) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 420 140"
@@ -392,7 +532,6 @@ export default function BakeryOrder({
           <path d="M108 58v26M180 46v32M260 36v22" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.65" />
         </svg>
 
-        {/* Boho organic curves & caramel blobs (bottom-right) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 360 180"
@@ -429,31 +568,41 @@ export default function BakeryOrder({
               Order three days ahead
             </p>
             <h2 className="mt-1 mb-2 text-[#fdf6e9]">Celebration cakes</h2>
-            <p className="m-0 text-[#fdf6e9]/85">For birthdays, anniversaries and the “we just felt like it” days.</p>
+            <p className="m-0 text-[#fdf6e9]/85">
+              For birthdays, anniversaries and the “we just felt like it” days.
+            </p>
           </div>
           <div className="grid gap-5 sm:grid-cols-3">
-            {celebrationCakes.map((option) => (
-              <div className="cake-card flex flex-col justify-between gap-5 p-5" key={option.name}>
+            {DEMO_CELEBRATION_CAKES.map((option) => (
+              <div className="cake-card flex flex-col justify-between gap-4 p-4" key={option.id}>
                 <div>
-                  <div className="mb-3 inline-flex rounded-2xl bg-[var(--butter)] p-2.5">
-                    {option.icon}
+                  <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-xl">
+                    <Image
+                      src={option.image}
+                      alt={option.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 280px"
+                      className="object-cover"
+                    />
                   </div>
                   <h3>{option.name}</h3>
-                  <p className="mt-2 mb-0 text-[0.95rem] opacity-90">{option.description}</p>
+                  <p className="mt-1.5 mb-0 text-[0.95rem] opacity-90">{option.description}</p>
                 </div>
                 <button
                   type="button"
                   className="btn w-full text-center"
                   aria-label={`Choose ${option.name}`}
-                  onClick={() => openCakeModal(option)}
+                  onClick={() => openCelebrationCakeModal(option)}
                 >
-                  {cake === option ? "Edit cake" : "Choose cake"}
+                  {customCake?.id === option.id ? "Edit cake" : "Choose cake"}
                 </button>
               </div>
             ))}
           </div>
         </div>
       </section>
+
+      {/* Order section */}
       <section className="band py-[64px]" id="order" data-reveal="">
         <svg
           aria-hidden="true"
@@ -490,7 +639,9 @@ export default function BakeryOrder({
                 </span>
                 <div>
                   <strong className="block">Pick your bakes</strong>
-                  <span className="text-[0.95rem] opacity-90">Choose weekly bakes or customize a celebration cake.</span>
+                  <span className="text-[0.95rem] opacity-90">
+                    Choose weekly bakes or customize a cake with your flavour, weight &amp; message.
+                  </span>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -499,7 +650,9 @@ export default function BakeryOrder({
                 </span>
                 <div>
                   <strong className="block">Fill in the slip</strong>
-                  <span className="text-[0.95rem] opacity-90">Add your name, pickup day, and any allergies or notes.</span>
+                  <span className="text-[0.95rem] opacity-90">
+                    Add your name, Tuesday–Sunday pickup day, and any allergies or notes.
+                  </span>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -507,18 +660,28 @@ export default function BakeryOrder({
                   3
                 </span>
                 <div>
-                  <strong className="block">Confirm on WhatsApp</strong>
-                  <span className="text-[0.95rem] opacity-90">We’ll reply to confirm the day, total, and pickup details.</span>
+                  <strong className="block">Request on WhatsApp</strong>
+                  <span className="text-[0.95rem] opacity-90">
+                    Sending opens an order request — your order is confirmed once we reply with availability.
+                  </span>
                 </div>
               </li>
             </ol>
             <div className="mt-6 flex flex-wrap gap-2 text-xs font-bold">
               <span className="rounded-full bg-[var(--bg)]/80 px-3 py-1">Eggless on request</span>
-              <span className="rounded-full bg-[var(--bg)]/80 px-3 py-1">1–3 days ahead</span>
+              <span className="rounded-full bg-[var(--bg)]/80 px-3 py-1">Closed Mondays</span>
               <span className="rounded-full bg-[var(--bg)]/80 px-3 py-1">Wheat, dairy &amp; nuts kitchen</span>
             </div>
           </div>
-          <form className="slip" onSubmit={previewOrder} onChange={() => { setShowPreview(false); setError(""); }}>
+
+          <form
+            className="slip"
+            onSubmit={previewOrder}
+            onChange={() => {
+              setShowPreview(false);
+              setError("");
+            }}
+          >
             <div
               aria-hidden="true"
               className="absolute -top-3 left-1/2 h-5 w-24 -translate-x-1/2 -rotate-2 rounded-sm bg-[var(--butter)] opacity-90 shadow-sm"
@@ -527,24 +690,34 @@ export default function BakeryOrder({
               className="m-0 text-base leading-none text-[var(--jam)]"
               style={{ fontFamily: "Gaegu, cursive" }}
             >
-              Little Tin Bakehouse · Order Pad
+              {BAKERY_CONFIG.name} · Order Pad
             </p>
             <h3 className="mt-1">Your order slip</h3>
-            <p className="whitespace-pre-line" id="lines" aria-live="polite">
-              {hasOrder ? orderSummary : "Your slip is empty. Choose a weekly bake or a celebration cake."}
+            <p className="whitespace-pre-line text-[0.95rem]" id="lines" aria-live="polite">
+              {hasOrder ? orderSummary : "Your slip is empty. Choose a weekly bake or customize a cake."}
             </p>
-            {cake && (
+            {customCake && (
               <div className="border-0 border-b-2 border-dotted border-[var(--check)] pb-4">
                 <div className="rounded-lg bg-[var(--butter)] p-3 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-bold text-[var(--jam)]">{cake.name}</div>
-                      <div className="mt-0.5 text-xs opacity-90">
-                        {size || "Size not chosen"} · {flavour || "Flavour not chosen"}
+                      <div className="font-bold text-[var(--jam)]">
+                        {customCake.quantity} × {customCake.name}
                       </div>
-                      {cakeMessage.trim() && (
+                      <div className="mt-0.5 text-xs opacity-90">
+                        {customCake.weight} · {customCake.flavour} · {customCake.preference}
+                        {customCake.unitPrice !== null
+                          ? ` · ₹${customCake.unitPrice * customCake.quantity}`
+                          : " · Quote on WhatsApp"}
+                      </div>
+                      {customCake.cakeMessage.trim() && (
                         <div className="mt-1 text-base leading-tight" style={{ fontFamily: "Gaegu, cursive" }}>
-                          “{cakeMessage.trim()}”
+                          “{customCake.cakeMessage.trim()}”
+                        </div>
+                      )}
+                      {customCake.referenceImageName && (
+                        <div className="mt-1 text-xs opacity-80">
+                          📎 Reference: {customCake.referenceImageName}
                         </div>
                       )}
                     </div>
@@ -553,7 +726,19 @@ export default function BakeryOrder({
                     <button
                       type="button"
                       className="cursor-pointer border-0 bg-transparent p-0 font-bold text-[var(--jam)] underline underline-offset-4"
-                      onClick={() => openCakeModal(cake)}
+                      onClick={() => {
+                        const match = DEMO_CELEBRATION_CAKES.find(
+                          (c) => c.id === customCake.id,
+                        );
+                        if (match) {
+                          openCelebrationCakeModal(match);
+                        } else {
+                          const weeklyMatch = DEMO_WEEKLY_BAKES.find(
+                            (b) => b.id === customCake.id,
+                          );
+                          if (weeklyMatch) openWeeklyCakeModal(weeklyMatch);
+                        }
+                      }}
                     >
                       Edit cake details
                     </button>
@@ -569,7 +754,14 @@ export default function BakeryOrder({
               </div>
             )}
             <label htmlFor="name">Your name</label>
-            <input id="name" required autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+            <input
+              id="name"
+              required
+              autoComplete="name"
+              placeholder="e.g. Pihu"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
             <label htmlFor="date">Day you need it</label>
             <BakeryCalendar
               id="date"
@@ -580,18 +772,37 @@ export default function BakeryOrder({
                 setShowPreview(false);
                 setError("");
               }}
-              describedBy={cake ? "cake-lead-time" : undefined}
+              describedBy={customCake ? "cake-lead-time" : undefined}
             />
-            {cake && <small id="cake-lead-time">Choose a date at least three days ahead.</small>}
+            {customCake && (
+              <small id="cake-lead-time" className="mt-1 block text-xs opacity-80">
+                Requires {customCake.leadTimeDays} {customCake.leadTimeDays === 1 ? "day" : "days"} advance notice (closed Mondays).
+              </small>
+            )}
             <label htmlFor="msg">Anything we should know?</label>
-            <textarea id="msg" rows={2} placeholder="Allergies, less sugar…" value={note} onChange={(event) => setNote(event.target.value)} />
-            <p><button className="btn" type="submit">Preview WhatsApp message</button></p>
-            {error && <p role="alert">{error}</p>}
+            <textarea
+              id="msg"
+              rows={2}
+              placeholder="Allergies, less sugar…"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            <p className="mt-4 mb-0">
+              <button className="btn w-full sm:w-auto" type="submit">
+                Preview WhatsApp request
+              </button>
+            </p>
+            {error && (
+              <p role="alert" className="mt-3 mb-0 text-sm font-bold text-[var(--jam)]">
+                {error}
+              </p>
+            )}
           </form>
         </div>
       </section>
+
+      {/* Story + Photo gallery with Cozy Cafe Fairy Lights */}
       <div className="cafe-lights-band pt-10">
-        {/* Draped fairy string lights & soft leaf shadow */}
         <svg
           aria-hidden="true"
           viewBox="0 0 1200 170"
@@ -606,7 +817,6 @@ export default function BakeryOrder({
               <stop offset="100%" stopColor="#ffd36e" stopOpacity="0" />
             </radialGradient>
           </defs>
-          {/* Swooping cords */}
           <path
             d="M-10 18C180 78 360 88 530 34c22-7 34-26 16-30-18-4-22 18 4 30 160 72 390 74 660-14"
             stroke="var(--ink)"
@@ -619,7 +829,6 @@ export default function BakeryOrder({
             strokeOpacity="0.25"
             strokeWidth="1.6"
           />
-          {/* Glowing bulbs */}
           {[
             { cx: 120, cy: 52, delay: "0s" },
             { cx: 265, cy: 70, delay: "0.9s" },
@@ -638,7 +847,6 @@ export default function BakeryOrder({
           ))}
         </svg>
 
-        {/* Soft leaf-branch shadow (top-right) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 220 180"
@@ -659,16 +867,24 @@ export default function BakeryOrder({
             <h2>From our kitchen</h2>
             <p className="mb-6 mt-0">Click any snapshot to inspect or add it to your order.</p>
             <div className="shots">
-              {photos.map((photo, photoIdx) => (
+              {galleryPhotos.map((photo) => (
                 <button
                   key={photo.id}
                   type="button"
                   className="shot text-left"
-                  onClick={() => setActivePhotoIndex(photoIdx)}
+                  onClick={() => setActivePreviewIndex(photo.bakeIndex)}
                   aria-label={`Inspect ${photo.caption}`}
                 >
                   <figure className="m-0">
-                    {photo.svg}
+                    <div className="relative mb-2 aspect-[4/3] w-full overflow-hidden rounded-sm">
+                      <Image
+                        src={photo.image}
+                        alt={photo.caption}
+                        fill
+                        sizes="(max-width: 640px) 100vw, 280px"
+                        className="object-cover"
+                      />
+                    </div>
                     <figcaption>{photo.caption}</figcaption>
                   </figure>
                 </button>
@@ -677,52 +893,81 @@ export default function BakeryOrder({
           </section>
         </div>
       </div>
-      {activePhoto && activePhotoBake && (
+
+      {/* Product / Photo preview modal */}
+      {activePreviewBake && activePreviewIndex !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="photo-modal-title"
         >
-          <div
-            className="w-full max-w-md rounded bg-[var(--bg)] p-6 shadow-xl"
-          >
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <h3 id="photo-modal-title">{activePhotoBake.name}</h3>
-              <button
-                type="button"
-                onClick={() => setActivePhotoIndex(null)}
-                aria-label="Close photo details"
-                className="cursor-pointer border-0 bg-transparent text-xl leading-none text-[var(--ink)]"
-              >
-                ×
-              </button>
-            </div>
-            <div className="mb-4 rounded bg-[var(--leaf)] p-3">{activePhoto.svg}</div>
-            <p className="mt-0 mb-4">{activePhotoBake.description}, ₹{activePhotoBake.price}</p>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                className="btn"
-                onClick={() => changeQuantity(activePhoto.bakeIndex, 1)}
-              >
-                {quantities[activePhoto.bakeIndex] > 0
-                  ? `Add another (${quantities[activePhoto.bakeIndex]} in slip)`
-                  : "Add to order"}
-              </button>
-              {quantities[activePhoto.bakeIndex] > 0 && (
-                <a
-                  href="#order"
-                  className="underline underline-offset-4"
-                  onClick={() => setActivePhotoIndex(null)}
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-[var(--bg)] shadow-2xl">
+            <div className="cloth !h-7 opacity-90" aria-hidden="true" />
+            <div className="p-6 pt-3">
+              <div className="mb-4 flex items-start justify-between gap-4">
+                <h3 id="photo-modal-title">{activePreviewBake.name}</h3>
+                <button
+                  type="button"
+                  onClick={() => setActivePreviewIndex(null)}
+                  aria-label="Close photo details"
+                  className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 text-2xl leading-none text-[var(--ink)] opacity-75 hover:opacity-100"
                 >
-                  View order slip
-                </a>
-              )}
+                  ×
+                </button>
+              </div>
+              <div className="relative mb-4 aspect-[4/3] w-full overflow-hidden rounded-xl">
+                <Image
+                  src={activePreviewBake.image}
+                  alt={activePreviewBake.name}
+                  fill
+                  sizes="420px"
+                  className="object-cover"
+                />
+              </div>
+              <p className="mt-0 mb-4">
+                {activePreviewBake.description}, <strong>₹{activePreviewBake.price}</strong>
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => changeQuantity(activePreviewIndex, 1)}
+                  >
+                    {quantities[activePreviewIndex] > 0
+                      ? `Add another (${quantities[activePreviewIndex]} in slip)`
+                      : "Add to order"}
+                  </button>
+                  {activePreviewBake.isCustomizableCake && (
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={() => {
+                        setActivePreviewIndex(null);
+                        openWeeklyCakeModal(activePreviewBake);
+                      }}
+                    >
+                      Customize
+                    </button>
+                  )}
+                </div>
+                {quantities[activePreviewIndex] > 0 && (
+                  <a
+                    href="#order"
+                    className="underline underline-offset-4"
+                    onClick={() => setActivePreviewIndex(null)}
+                  >
+                    View order slip
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* Cake customizer modal */}
       {cakeDraft && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
@@ -730,9 +975,7 @@ export default function BakeryOrder({
           aria-modal="true"
           aria-labelledby="cake-modal-title"
         >
-          <div
-            className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[var(--bg)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
-          >
+          <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[var(--bg)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
             <div className="cloth !h-8 opacity-90" aria-hidden="true" />
             <div className="px-6 pb-6 pt-3">
               <div className="flex items-start justify-between gap-4">
@@ -741,10 +984,10 @@ export default function BakeryOrder({
                     className="m-0 text-lg leading-none text-[var(--jam)]"
                     style={{ fontFamily: "Gaegu, cursive" }}
                   >
-                    Custom celebration cake
+                    Custom cake order pad
                   </p>
                   <h3 id="cake-modal-title" className="mt-1">
-                    {cakeDraft.option.name}
+                    {cakeDraft.name}
                   </h3>
                 </div>
                 <button
@@ -768,29 +1011,42 @@ export default function BakeryOrder({
                   aria-hidden="true"
                   className="absolute -top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 -rotate-2 rounded-sm bg-[var(--leaf)] opacity-90"
                 />
-                <div className="text-xs font-bold text-[var(--jam)]">Live cake card</div>
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--jam)]">
+                  <span>Live cake card</span>
+                  <span>
+                    {draftUnitPrice !== null
+                      ? `₹${draftUnitPrice * cakeDraft.quantity}`
+                      : "Quote on WhatsApp"}
+                  </span>
+                </div>
                 <div className="mt-0.5 text-sm font-bold">
-                  {cakeDraft.size || "Pick a size"} · {cakeDraft.flavour || "Pick a flavour"}
+                  {cakeDraft.quantity} × {cakeDraft.weight || "Pick weight"} ·{" "}
+                  {cakeDraft.flavour || "Pick flavour"} · {cakeDraft.preference}
                 </div>
                 <div
                   className="mt-2 rounded-lg bg-[var(--bg)] px-3 py-2 text-center text-lg leading-tight"
                   style={{ fontFamily: "Gaegu, cursive" }}
                 >
-                  {cakeDraft.message.trim() ? `“${cakeDraft.message.trim()}”` : "Your cake message appears here"}
+                  {cakeDraft.cakeMessage.trim()
+                    ? `“${cakeDraft.cakeMessage.trim()}”`
+                    : "Your cake message appears here"}
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <span className="block text-sm font-bold">Cake size</span>
+                  <span className="block text-sm font-bold">Flavour</span>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {["500 g", "1 kg", "2 kg", "Discuss on WhatsApp"].map((option) => (
+                    {cakeDraft.flavours.map((option) => (
                       <button
                         key={option}
                         type="button"
-                        aria-pressed={cakeDraft.size === option}
-                        onClick={() => { setCakeDraft({ ...cakeDraft, size: option }); setCakeModalError(""); }}
-                        className={`pill text-xs ${cakeDraft.size === option ? "pill-active" : ""}`}
+                        aria-pressed={cakeDraft.flavour === option}
+                        onClick={() => {
+                          setCakeDraft({ ...cakeDraft, flavour: option });
+                          setCakeModalError("");
+                        }}
+                        className={`pill text-xs ${cakeDraft.flavour === option ? "pill-active" : ""}`}
                       >
                         {option}
                       </button>
@@ -799,19 +1055,73 @@ export default function BakeryOrder({
                 </div>
 
                 <div>
-                  <span className="block text-sm font-bold">Cake flavour</span>
+                  <span className="block text-sm font-bold">Weight</span>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {cakeDraft.option.flavours.map((option) => (
+                    {cakeDraft.weights.map((option) => (
                       <button
-                        key={option}
+                        key={option.label}
                         type="button"
-                        aria-pressed={cakeDraft.flavour === option}
-                        onClick={() => { setCakeDraft({ ...cakeDraft, flavour: option }); setCakeModalError(""); }}
-                        className={`pill text-xs ${cakeDraft.flavour === option ? "pill-active" : ""}`}
+                        aria-pressed={cakeDraft.weight === option.label}
+                        onClick={() => {
+                          setCakeDraft({ ...cakeDraft, weight: option.label });
+                          setCakeModalError("");
+                        }}
+                        className={`pill text-xs ${cakeDraft.weight === option.label ? "pill-active" : ""}`}
                       >
-                        {option}
+                        {option.label}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="block text-sm font-bold">Preference</span>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {EGG_PREFERENCES.map((pref) => (
+                        <button
+                          key={pref}
+                          type="button"
+                          aria-pressed={cakeDraft.preference === pref}
+                          onClick={() =>
+                            setCakeDraft({ ...cakeDraft, preference: pref })
+                          }
+                          className={`pill text-xs ${cakeDraft.preference === pref ? "pill-active" : ""}`}
+                        >
+                          {pref}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block text-sm font-bold">Quantity</span>
+                    <div className="qty mt-2 flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        aria-label="Decrease cake quantity"
+                        onClick={() =>
+                          setCakeDraft({
+                            ...cakeDraft,
+                            quantity: Math.max(1, cakeDraft.quantity - 1),
+                          })
+                        }
+                      >
+                        −
+                      </button>
+                      <output>{cakeDraft.quantity}</output>
+                      <button
+                        type="button"
+                        aria-label="Increase cake quantity"
+                        onClick={() =>
+                          setCakeDraft({
+                            ...cakeDraft,
+                            quantity: cakeDraft.quantity + 1,
+                          })
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -822,9 +1132,64 @@ export default function BakeryOrder({
                   <input
                     id="modal-cake-message"
                     placeholder="Happy Birthday Pihu"
-                    value={cakeDraft.message}
-                    onChange={(event) => setCakeDraft({ ...cakeDraft, message: event.target.value })}
+                    value={cakeDraft.cakeMessage}
+                    onChange={(event) =>
+                      setCakeDraft({ ...cakeDraft, cakeMessage: event.target.value })
+                    }
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="modal-cake-instructions" className="mt-0 text-sm">
+                    Special instructions
+                  </label>
+                  <input
+                    id="modal-cake-instructions"
+                    placeholder="Less sugar, colour theme, allergies…"
+                    value={cakeDraft.instructions}
+                    onChange={(event) =>
+                      setCakeDraft({ ...cakeDraft, instructions: event.target.value })
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="modal-cake-reference" className="mt-0 text-sm">
+                    Reference image (optional)
+                  </label>
+                  <input
+                    id="modal-cake-reference"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleDraftReferenceImage}
+                    className="mt-1 border-0 text-xs"
+                  />
+                  {cakeDraft.referenceImageUrl && (
+                    <div className="mt-2 flex items-center gap-3 rounded-lg bg-[var(--butter)] p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={cakeDraft.referenceImageUrl}
+                        alt="Cake reference preview"
+                        className="h-12 w-12 rounded object-cover"
+                      />
+                      <div className="min-w-0 flex-1 text-xs">
+                        <div className="truncate font-bold">{cakeDraft.referenceImageName}</div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCakeDraft({
+                              ...cakeDraft,
+                              referenceImageName: "",
+                              referenceImageUrl: "",
+                            })
+                          }
+                          className="mt-0.5 cursor-pointer border-0 bg-transparent p-0 text-[var(--jam)] underline"
+                        >
+                          Remove photo
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -836,13 +1201,16 @@ export default function BakeryOrder({
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <button type="button" className="btn" onClick={saveCakeFromModal}>
-                  Save to order slip
+                  Add to order
                 </button>
-                {cake === cakeDraft.option && (
+                {customCake?.id === cakeDraft.id && (
                   <button
                     type="button"
                     className="cursor-pointer border-0 bg-transparent p-0 text-sm underline underline-offset-4 opacity-80"
-                    onClick={() => { clearCake(); setCakeDraft(null); }}
+                    onClick={() => {
+                      clearCake();
+                      setCakeDraft(null);
+                    }}
                   >
                     Remove cake
                   </button>
@@ -852,6 +1220,8 @@ export default function BakeryOrder({
           </div>
         </div>
       )}
+
+      {/* WhatsApp receipt preview modal */}
       {showPreview && hasOrder && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
@@ -859,9 +1229,7 @@ export default function BakeryOrder({
           aria-modal="true"
           aria-labelledby="whatsapp-preview-title"
         >
-          <div
-            className="relative w-full max-w-md overflow-hidden rounded-2xl bg-[var(--bg)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
-          >
+          <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[var(--bg)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
             <div className="cloth !h-8 opacity-90" aria-hidden="true" />
             <div className="px-6 pb-6 pt-3">
               <div className="flex items-start justify-between gap-4">
@@ -881,16 +1249,19 @@ export default function BakeryOrder({
                       className="m-0 text-lg leading-none text-[var(--jam)]"
                       style={{ fontFamily: "Gaegu, cursive" }}
                     >
-                      Little Tin Bakehouse · Order Ticket
+                      {whatsappSent ? "Handed to WhatsApp" : `${BAKERY_CONFIG.name} · Order Request`}
                     </p>
                     <h3 id="whatsapp-preview-title" className="mt-1">
-                      Ready for the oven
+                      {whatsappSent ? "Almost done!" : "Ready to send"}
                     </h3>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowPreview(false)}
+                  onClick={() => {
+                    setShowPreview(false);
+                    setWhatsappSent(false);
+                  }}
                   aria-label="Close WhatsApp preview"
                   className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 text-2xl leading-none text-[var(--ink)] opacity-75 transition hover:opacity-100"
                 >
@@ -898,94 +1269,94 @@ export default function BakeryOrder({
                 </button>
               </div>
 
-              <div
-                className="relative my-5 -rotate-[0.6deg] rounded-xl bg-[var(--butter)] p-5 shadow-[4px_7px_0_var(--check)]"
-                style={{
-                  backgroundImage: "radial-gradient(var(--check) 1px, transparent 1px)",
-                  backgroundSize: "14px 14px",
-                }}
-              >
-                <div
-                  aria-hidden="true"
-                  className="absolute -top-2.5 left-1/2 h-5 w-24 -translate-x-1/2 -rotate-2 rounded-sm bg-[var(--leaf)] opacity-90"
-                />
-                <p
-                  className="m-0 mb-3 border-b-2 border-dotted border-[var(--check)] pb-2 text-lg leading-tight text-[var(--jam)]"
-                  style={{ fontFamily: "Gaegu, cursive" }}
-                >
-                  Baked fresh for {name.trim()} · {date}
-                </p>
-                <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere] text-[0.98rem] leading-relaxed text-[var(--ink)]">
-                  {message}
-                </p>
-              </div>
+              {whatsappSent ? (
+                <div className="mt-5">
+                  <div className="rounded-xl bg-[var(--butter)] p-5 shadow-[4px_7px_0_var(--check)]">
+                    <p className="m-0 text-[0.95rem] leading-relaxed text-[var(--ink)]">
+                      Your order request opened in WhatsApp. Once you hit <strong>Send</strong> there,
+                      we’ll reply shortly to confirm availability and final details.
+                    </p>
+                  </div>
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <button type="button" className="btn" onClick={startNewOrder}>
+                      Start a new order
+                    </button>
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={() => setWhatsappSent(false)}
+                    >
+                      Back to slip
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div
+                    className="relative my-5 -rotate-[0.6deg] rounded-xl bg-[var(--butter)] p-5 shadow-[4px_7px_0_var(--check)]"
+                    style={{
+                      backgroundImage: "radial-gradient(var(--check) 1px, transparent 1px)",
+                      backgroundSize: "14px 14px",
+                    }}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="absolute -top-2.5 left-1/2 h-5 w-24 -translate-x-1/2 -rotate-2 rounded-sm bg-[var(--leaf)] opacity-90"
+                    />
+                    <p
+                      className="m-0 mb-3 border-0 border-b-2 border-dotted border-[var(--check)] pb-2 text-lg leading-tight text-[var(--jam)]"
+                      style={{ fontFamily: "Gaegu, cursive" }}
+                    >
+                      Baked fresh for {name.trim()} · {readablePickupDate}
+                    </p>
+                    <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere] text-[0.94rem] leading-relaxed text-[var(--ink)]">
+                      {message}
+                    </p>
+                  </div>
 
-              <p className="mt-0 mb-5 text-sm opacity-80">
-                This opens WhatsApp with your order slip ready — just pick our chat and hit send.
-              </p>
+                  <p className="mt-0 mb-2 text-xs leading-relaxed opacity-85">
+                    <strong>Order Request vs. Confirmed Order:</strong> Sending this opens an{" "}
+                    <em>order request</em> on WhatsApp. Your order is confirmed only after we reply with
+                    availability and final details.
+                  </p>
+                  {customCake?.referenceImageName && (
+                    <p className="mt-0 mb-3 rounded-lg bg-[var(--butter)] px-3 py-2 text-xs font-bold text-[var(--jam)]">
+                      📎 WhatsApp links cannot auto-attach photos — please attach{" "}
+                      <span className="underline">{customCake.referenceImageName}</span> manually once
+                      WhatsApp opens.
+                    </p>
+                  )}
 
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  className="btn"
-                  href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  Open in WhatsApp
-                </a>
-                <button
-                  type="button"
-                  className="pill"
-                  onClick={copyMessage}
-                >
-                  {copied ? "Copied!" : "Copy message"}
-                </button>
-              </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <a
+                      className="btn"
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener"
+                      onClick={() => setWhatsappSent(true)}
+                    >
+                      Open in WhatsApp
+                    </a>
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={copyMessage}
+                    >
+                      {copied ? "Copied!" : "Copy message"}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
       )}
-      <div
-        role="group"
-        aria-label="Color theme"
-        className="fixed bottom-5 left-16 z-40 inline-flex items-center gap-1 rounded-full border border-[var(--check)] bg-[var(--butter)] p-1 shadow-[2px_3px_0_var(--check)]"
-      >
-        <button
-          type="button"
-          onClick={() => selectTheme("light")}
-          aria-pressed={activeTheme === "light"}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-bold transition ${
-            activeTheme === "light"
-              ? "bg-[var(--jam)] text-[var(--bg)]"
-              : "bg-transparent text-[var(--ink)] opacity-80 hover:opacity-100"
-          }`}
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </svg>
-          Cream
-        </button>
-        <button
-          type="button"
-          onClick={() => selectTheme("dark")}
-          aria-pressed={activeTheme === "dark"}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-bold transition ${
-            activeTheme === "dark"
-              ? "bg-[var(--jam)] text-[var(--bg)]"
-              : "bg-transparent text-[var(--ink)] opacity-80 hover:opacity-100"
-          }`}
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" />
-          </svg>
-          Cocoa
-        </button>
-      </div>
-      {hasOrder && !showPreview && activePhotoIndex === null && (
+
+      {/* Floating order summary pill */}
+      {hasOrder && !showPreview && activePreviewIndex === null && !cakeDraft && (
         <a
           href="#order"
-          className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full bg-[var(--jam)] px-4 py-2.5 text-sm font-bold text-[var(--bg)] no-underline shadow-[0_10px_25px_rgba(0,0,0,0.28)] transition hover:-translate-y-0.5"
+          className="fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-full bg-[var(--jam)] px-4 py-2.5 text-sm font-bold text-[var(--bg)] no-underline shadow-[0_10px_25px_rgba(0,0,0,0.28)] transition hover:-translate-y-0.5"
         >
           <span>🧺 {itemCount} {itemCount === 1 ? "item" : "items"}</span>
           {total > 0 && <span>· ₹{total}</span>}

@@ -1,6 +1,8 @@
+import Image from "next/image";
 import BakeryOrder from "./bakery-order";
 import KitchenNote from "./kitchen-note";
 import ScrollReveal from "./scroll-reveal";
+import SiteNav from "./site-nav";
 
 const marginDoodles = [
   {
@@ -108,52 +110,9 @@ export default function Home() {
             </section>
         }
       >
-        <nav
-          aria-label="Primary"
-          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-0 border-b-2 border-dotted border-[var(--check)] pt-6 pb-4"
-        >
-          <a
-            href="#"
-            className="inline-flex items-center gap-2 whitespace-nowrap no-underline"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-[var(--jam)]"
-              aria-hidden="true"
-            >
-              <path d="M12 3c1 1 1.2 2 .4 3.2-.8 1-.4 1.8-.4 1.8" />
-              <path d="M5 13h14l-1.2 6a2 2 0 0 1-2 1.6H8.2a2 2 0 0 1-2-1.6L5 13Z" />
-              <path d="M4 13c0-2.2 3.6-4 8-4s8 1.8 8 4" />
-            </svg>
-            <b className="text-lg tracking-tight">Little Tin Bakehouse</b>
-          </a>
-          <div className="flex flex-wrap items-center gap-1.5 text-[0.95rem]">
-            <a className="rounded-full px-3 py-1 whitespace-nowrap no-underline transition hover:bg-[var(--butter)]" href="#menu">Bakes</a>
-            <a className="rounded-full px-3 py-1 whitespace-nowrap no-underline transition hover:bg-[var(--butter)]" href="#cakes">Cakes</a>
-            <a className="rounded-full px-3 py-1 whitespace-nowrap no-underline transition hover:bg-[var(--butter)]" href="#story">Our story</a>
-            <a className="rounded-full px-3 py-1 whitespace-nowrap no-underline transition hover:bg-[var(--butter)]" href="#photos">Photos</a>
-            <a className="rounded-full px-3 py-1 whitespace-nowrap no-underline transition hover:bg-[var(--butter)]" href="#reviews">Reviews</a>
-            <a className="rounded-full px-3 py-1 whitespace-nowrap no-underline transition hover:bg-[var(--butter)]" href="#faq">FAQ</a>
-            <a
-              className="ml-1 rounded-full bg-[var(--jam)] px-4 py-1.5 font-bold whitespace-nowrap text-[var(--bg)] no-underline transition hover:brightness-105"
-              href="#order"
-            >
-              Order
-            </a>
-          </div>
-        </nav>
+        <SiteNav />
         <header>
           <div>
-            {/* <p className="mt-0 mb-2 inline-flex items-center gap-2 rounded-full bg-[var(--butter)] px-3 py-1 text-sm font-bold text-[var(--jam)]">
-              <span aria-hidden="true">🥐</span> Small-batch home bakery
-            </p> */}
             <h1>Baked at home, the slow way.</h1>
             <p className="mt-4 mb-6">Small batches of cakes, cookies and bread from one busy kitchen. Tell us a day ahead and yours comes out of the oven that morning.</p>
             <div className="flex flex-wrap items-center gap-4">
@@ -163,7 +122,31 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <KitchenNote />
+          <div className="flex flex-col gap-4">
+            <figure className="relative m-0 -rotate-2 bg-[var(--butter)] p-2.5 pb-2 shadow-[4px_7px_0_var(--check)] transition hover:rotate-0">
+              <span
+                aria-hidden="true"
+                className="absolute -top-2.5 left-1/2 h-5 w-16 -translate-x-1/2 rotate-2 bg-[var(--leaf)] opacity-90"
+              />
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm">
+                <Image
+                  src="/images/hero-bakery.jpg"
+                  alt="Slice of chocolate layer cake, brown butter cookies, and fresh bread on a wooden table"
+                  fill
+                  priority
+                  sizes="(max-width: 680px) 100vw, 360px"
+                  className="object-cover"
+                />
+              </div>
+              <figcaption
+                className="pt-1.5 text-center text-base leading-tight"
+                style={{ fontFamily: "Gaegu, cursive" }}
+              >
+                Fresh out of our oven this morning
+              </figcaption>
+            </figure>
+            <KitchenNote />
+          </div>
         </header>
       </BakeryOrder>
       <div className="mx-auto max-w-[920px] px-[22px]">
@@ -220,7 +203,7 @@ export default function Home() {
         </section>
       </div>
       <footer
-        className="relative overflow-hidden bg-[var(--mocha)] pt-16 pb-12 text-[#fdf6e9]"
+        className="relative overflow-hidden bg-[var(--mocha)] pt-16 pb-20 text-[#fdf6e9] sm:pb-14"
         data-reveal=""
       >
         {/* Layered caramel & cocoa waves at top (Reference #2) */}

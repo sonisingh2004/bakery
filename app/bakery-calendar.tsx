@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BAKERY_CONFIG } from "./bakery-config";
 
 const weekdays = ["S", "M", "T", "W", "T", "F", "S"] as const;
 const months = [
@@ -18,33 +19,38 @@ const months = [
   "December",
 ] as const;
 
-function toIsoDate(year: number, monthIndex: number, day: number) {
+export function toIsoDate(year: number, monthIndex: number, day: number) {
   const m = String(monthIndex + 1).padStart(2, "0");
   const d = String(day).padStart(2, "0");
   return `${year}-${m}-${d}`;
 }
 
-function parseIsoDate(iso: string) {
+export function parseIsoDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
 
-function formatReadable(iso: string) {
-  const date = parseIsoDate(iso);
-  return date.toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+export function isClosedBakeryDay(iso: string) {
+  const dayOfWeek = parseIsoDate(iso).getDay();
+  return BAKERY_CONFIG.closedWeekdays.includes(dayOfWeek);
 }
 
-function earliestIso(daysAhead: number) {
+export function earliestOpenIso(daysAhead: number) {
   const date = new Date();
   date.setDate(date.getDate() + daysAhead);
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${m}-${d}`;
+  while (BAKERY_CONFIG.closedWeekdays.includes(date.getDay())) {
+    date.setDate(date.getDate() + 1);
+  }
+  return toIsoDate(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+export function formatReadableDate(iso: string) {
+  const date = parseIsoDate(iso);
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 export default function BakeryCalendar({
@@ -85,7 +91,7 @@ export default function BakeryCalendar({
   }, [open]);
 
   function openCalendar() {
-    const earliest = earliestIso(leadTime);
+    const earliest = earliestOpenIso(leadTime);
     setMinDate(earliest);
     const anchor = value ? parseIsoDate(value) : parseIsoDate(earliest);
     setViewYear(anchor.getFullYear());
@@ -140,10 +146,10 @@ export default function BakeryCalendar({
         onClick={openCalendar}
         aria-expanded={open}
         aria-describedby={describedBy}
-        className="flex w-full cursor-pointer items-center justify-between border-0 border-b-2 border-[var(--ink)] bg-transparent py-1.5 text-left font-inherit text-[var(--ink)]"
+        className="flex min-h-[40px] w-full cursor-pointer items-center justify-between border-0 border-b-2 border-[var(--ink)] bg-transparent py-1.5 text-left font-inherit text-[var(--ink)]"
       >
         <span className={value ? "" : "opacity-60"}>
-          {value ? formatReadable(value) : "Choose a pickup day"}
+          {value ? formatReadableDate(value) : "Choose a pickup day"}
         </span>
         <svg
           width="18"
@@ -166,9 +172,9 @@ export default function BakeryCalendar({
         <div
           role="dialog"
           aria-label="Choose pickup date"
-          className="absolute top-full left-0 z-40 mt-2 w-[264px] rounded-lg border border-[var(--check)] bg-[var(--butter)] p-3.5 text-[var(--ink)] shadow-[0_14px_32px_rgba(0,0,0,0.38)]"
+          className="absolute top-full left-0 z-40 mt-2 w-[268px] max-w-[calc(100vw-3rem)] rounded-lg border border-[var(--check)] bg-[var(--butter)] p-3.5 text-[var(--ink)] shadow-[0_14px_32px_rgba(0,0,0,0.38)]"
         >
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between">
             <span
               className="text-sm font-bold text-[var(--ink)]"
               style={{ fontFamily: "'Young Serif', Georgia, serif" }}
@@ -195,6 +201,10 @@ export default function BakeryCalendar({
             </div>
           </div>
 
+          <p className="mt-0 mb-2 text-[11px] opacity-75">
+            Open Tue–Sun · Closed Mondays
+          </p>
+
           <div className="mb-1 grid grid-cols-7 text-center text-xs font-bold opacity-80">
             {weekdays.map((day, idx) => (
               <span key={`${day}-${idx}`} className="py-1">
@@ -205,13 +215,15 @@ export default function BakeryCalendar({
 
           <div className="grid grid-cols-7 gap-0.5 text-center text-xs">
             {cells.map(({ day, iso, outside }) => {
-              const disabled = iso < minDate;
+              const closed = isClosedBakeryDay(iso);
+              const disabled = iso < minDate || closed;
               const selected = iso === value;
               return (
                 <button
                   key={iso}
                   type="button"
                   disabled={disabled}
+                  title={closed ? "Bakery is closed on Mondays" : undefined}
                   onClick={() => {
                     onChange(iso);
                     setOpen(false);

@@ -303,7 +303,8 @@ input:focus, textarea:focus, select:focus {
   }
 
   header {
-    padding: 44px 0;
+    padding: 28px 0 36px;
+    gap: 24px;
   }
 }
 

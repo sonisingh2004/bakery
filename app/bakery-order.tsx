@@ -381,8 +381,8 @@ export default function BakeryOrder({
     (customCake ? customCake.quantity : 0);
 
   const whatsappHref = BAKERY_CONFIG.whatsappNumber
-    ? `https://wa.me/${BAKERY_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`
-    : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    ? `https://api.whatsapp.com/send?phone=${BAKERY_CONFIG.whatsappNumber}&text=${encodeURIComponent(message)}`
+    : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
 
   const draftUnitPrice = cakeDraft
     ? calculateCakeUnitPrice(
